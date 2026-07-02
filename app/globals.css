@@ -621,3 +621,160 @@ body {
     gap: clamp(2rem, 1rem + 3vw, 3.5rem);
   }
 }
+
+/*
+ * ValidationPanel — the "does it actually work?" self-validation scoreboard.
+ *
+ * The hero stat pairs a large mono fraction with the honest sentence beside it,
+ * stacking on mobile and going side-by-side from ~620px. Each list row is laid
+ * out like the watch-list rows: [pair + reaction + mechanism] on the left, the
+ * [result] block on the right, dropping UNDER the body on narrow screens so the
+ * list never overflows at 375px. Colour is never the only channel — the ✓ / ✗
+ * marks always sit next to a text label, and recovered rows carry a heat/violet
+ * accent rail only as reinforcement.
+ */
+.validation-hero {
+  display: grid;
+  gap: clamp(1rem, 0.7rem + 1.5vw, 1.8rem);
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 620px) {
+  .validation-hero {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: clamp(1.4rem, 1rem + 2vw, 2.6rem);
+  }
+}
+.validation-hero-stat {
+  font-family: var(--font-mono);
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-weight: 700;
+  font-size: var(--text-readout);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.validation-hero-stat .validation-hero-of {
+  color: var(--ink-faint);
+  font-weight: 400;
+}
+
+/* One scoreboard row. A real <button> when it loads the pair, a plain <div>
+   when it is a miss (nothing to load). Same left/right grammar as watch rows. */
+.validation-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "mark body"
+    "mark result";
+  column-gap: 0.8rem;
+  row-gap: 0.5rem;
+  align-items: start;
+  padding: 0.95rem 0;
+  background: transparent;
+  border: none;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+button.validation-row {
+  cursor: pointer;
+}
+@media (min-width: 560px) {
+  .validation-row {
+    grid-template-columns: auto minmax(0, 1fr) minmax(9.5rem, 14rem);
+    grid-template-areas: "mark body result";
+    column-gap: clamp(0.9rem, 0.5rem + 1.5vw, 1.6rem);
+    row-gap: 0;
+    align-items: center;
+  }
+}
+/* The status glyph column. A ✓ for a recovery (heat/violet), a muted ✗ for a
+   miss — but the text labels beside it in the result block carry the meaning. */
+.validation-mark {
+  grid-area: mark;
+  font-family: var(--font-mono);
+  font-size: var(--text-lead);
+  font-weight: 700;
+  line-height: 1.2;
+  width: 1.3rem;
+  text-align: center;
+}
+.validation-body {
+  grid-area: body;
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.validation-pair {
+  font-family: var(--font-mono);
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: -0.01em;
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.validation-reaction-line {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--ink-soft);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.validation-mechanism {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--ink-faint);
+  line-height: 1.45;
+  margin: 0;
+  max-width: 56ch;
+  overflow-wrap: anywhere;
+}
+/* The right-hand result block: a tier badge + Ω value for a hit, or a plain
+   "not flagged" label for a miss. Left-aligned on mobile (under the body),
+   right-aligned once it moves into its own column. */
+.validation-result {
+  grid-area: result;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+@media (min-width: 560px) {
+  .validation-result {
+    align-items: flex-end;
+    text-align: right;
+  }
+}
+.validation-result-omega {
+  font-family: var(--font-mono);
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-size: var(--text-small);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.validation-result-miss {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+/* A hairline heat/violet accent rail on the left of a recovered row, echoing
+   the result colour. Reinforcement only — removed for misses. */
+.validation-row-hit {
+  border-left: 2px solid var(--validation-accent, var(--line));
+  padding-left: 0.75rem;
+  margin-left: -0.77rem;
+}
+button.validation-row:not(:disabled):hover .validation-pair,
+button.validation-row:not(:disabled):focus-visible .validation-pair {
+  color: var(--ink);
+}
