@@ -64,7 +64,9 @@ export function ReadingLine({
           </em>
           , the rarer interaction pattern.
         </>
-      ) : null}{" "}
+      ) : (
+        "."
+      )}{" "}
       This is a screening signal from spontaneous FAERS reports, not a validated
       interaction, a measure of risk, or medical advice.
     </p>
