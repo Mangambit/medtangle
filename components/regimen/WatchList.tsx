@@ -7,8 +7,10 @@ import {
   summarizeRegimen,
   type RegimenPair,
 } from "@/lib/regimen";
+import { regimenRingleader } from "@/lib/regimen-insight";
 import { formatCount } from "@/lib/format";
 import { WatchListRow } from "./WatchListRow";
+import { RingleaderCallout } from "./RingleaderCallout";
 
 type Props = {
   regimen: string[];
@@ -31,6 +33,11 @@ export function WatchList({ regimen, pairs, index }: Props) {
   const ranked = rankRegimenPairs(regimen, pairs);
   const summary = summarizeRegimen(regimen, pairs);
 
+  // The "so what, now what" reduction: the one drug in the most flagged pairs.
+  // Null unless there is a clear hub (≥2 flagged pairs, clearly leads) — so a
+  // 2-drug or diffuse regimen shows nothing spurious. Pure derivation.
+  const ringleader = regimenRingleader(regimen, pairs);
+
   // Auto-open the single worst row so the readout is visible without a click;
   // the user can collapse it or open others. Keyed by pair id.
   const [openId, setOpenId] = useState<string | null>(
@@ -47,6 +54,17 @@ export function WatchList({ regimen, pairs, index }: Props) {
   return (
     <section aria-label="Regimen watch-list" style={{ display: "grid", gap: "1.4rem" }}>
       <SummaryLine summary={summary} noSignals={noSignals} />
+
+      {ringleader && (
+        <RingleaderCallout
+          insight={ringleader}
+          display={
+            index.get(ringleader.ringleader.key)?.display ??
+            ringleader.ringleader.key
+          }
+          totalPairs={summary.signalledPairs}
+        />
+      )}
 
       {noSignals ? (
         <CalmEmptyState pairCount={summary.pairCount} />

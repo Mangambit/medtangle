@@ -12,6 +12,12 @@ type Props = {
   onClear: () => void;
   /** Keys that carry at least one signal in some pair — get a subtle mark. */
   signalKeys: Set<string>;
+  /**
+   * The "ringleader" drug — in the most flagged pairs — when a clear one exists.
+   * Its chip gets a distinct violet flag rail echoing the "Where to start"
+   * callout, so the insight and the chip agree. Null when there is no hub.
+   */
+  ringleaderKey?: string | null;
 };
 
 /*
@@ -28,6 +34,7 @@ export function MedicationChips({
   onRemove,
   onClear,
   signalKeys,
+  ringleaderKey = null,
 }: Props) {
   if (regimen.length === 0) return null;
 
@@ -88,10 +95,16 @@ export function MedicationChips({
         {regimen.map((key) => {
           const display = index.get(key)?.display ?? key;
           const inSignal = signalKeys.has(key);
+          const isRingleader = ringleaderKey === key;
           return (
             <li key={key}>
               <span
                 className="readout"
+                title={
+                  isRingleader
+                    ? "the medication in the most flagged pairs — start here"
+                    : undefined
+                }
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -100,23 +113,40 @@ export function MedicationChips({
                   fontSize: "var(--text-small)",
                   fontWeight: 700,
                   color: "var(--ink)",
-                  background: "var(--ground-raised)",
-                  border: `1px solid ${inSignal ? "var(--line-strong)" : "var(--line)"}`,
+                  background: isRingleader
+                    ? "var(--flag-soft)"
+                    : "var(--ground-raised)",
+                  border: `1px solid ${isRingleader ? "var(--flag)" : inSignal ? "var(--line-strong)" : "var(--line)"}`,
                   borderRadius: "999px",
                 }}
               >
-                {inSignal && (
+                {isRingleader ? (
                   <span
                     aria-hidden="true"
-                    title="participates in a signalled pair"
+                    title="the medication in the most flagged pairs"
                     style={{
                       width: "0.45rem",
                       height: "0.45rem",
-                      borderRadius: "50%",
-                      background: "var(--sig-1)",
+                      borderRadius: "1px",
+                      transform: "rotate(45deg)",
+                      background: "var(--flag)",
                       flex: "0 0 auto",
                     }}
                   />
+                ) : (
+                  inSignal && (
+                    <span
+                      aria-hidden="true"
+                      title="participates in a signalled pair"
+                      style={{
+                        width: "0.45rem",
+                        height: "0.45rem",
+                        borderRadius: "50%",
+                        background: "var(--sig-1)",
+                        flex: "0 0 auto",
+                      }}
+                    />
+                  )
                 )}
                 {display}
                 <button

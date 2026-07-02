@@ -14,6 +14,7 @@ import {
   toggleInRegimen,
   summarizeRegimen,
 } from "@/lib/regimen";
+import { regimenRingleader } from "@/lib/regimen-insight";
 import { buildMedsQuery, regimenFromSearch } from "@/lib/regimen-url";
 import { topSignals } from "@/lib/top-signals";
 import { formatCount } from "@/lib/format";
@@ -160,6 +161,15 @@ export function RegimenInstrument({ drugs, pairs }: Props) {
   const count = regimen.length;
   const isFull = count >= REGIMEN_MAX;
 
+  // The regimen's "ringleader": the drug in the most flagged pairs, when a clear
+  // one exists. Gated to ≥3 drugs so it only marks the chip when the watch-list
+  // (which carries the matching "Where to start" callout) is on screen — the two
+  // stay in agreement, and the 2-drug readout is never annotated.
+  const ringleaderKey = useMemo(() => {
+    if (count < 3) return null;
+    return regimenRingleader(regimen, pairs)?.ringleader.key ?? null;
+  }, [count, regimen, pairs]);
+
   // The single-pair readout for exactly two drugs (the natural 2-drug case).
   const twoDrugPair =
     count === 2 ? findPair(pairs, regimen[0], regimen[1]) : null;
@@ -218,6 +228,7 @@ export function RegimenInstrument({ drugs, pairs }: Props) {
             onRemove={handleRemove}
             onClear={handleClear}
             signalKeys={signalKeys}
+            ringleaderKey={ringleaderKey}
           />
           {count >= 1 && (
             <div
