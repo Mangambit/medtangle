@@ -35,6 +35,8 @@ You can. The FDA's FAERS system is a public firehose of spontaneous adverse-even
 
 **The regimen-scan climax:** Load the one-click sample elderly regimen (warfarin, aspirin, simvastatin, amiodarone, digoxin, metformin) and watch the ranked watch-list light up with 6 interaction-pair signals, worst-first. The top signal is **digoxin + amiodarone → torsade de pointes**, a real, documented, dangerous cardiac synergy. With zero medical rules baked in — just the disproportionality math running over raw FAERS counts — the tool rediscovered a known hazard from first principles. That's the polypharmacy story in one screen, and the demo.
 
+**Does it actually work? (self-validation):** To prove the signal-from-data claim is honest, I tested MedTangle against 16 textbook drug–drug interactions that clinicians are taught to watch for (warfarin+fluconazole→INR rise, simvastatin+gemfibrozil→rhabdomyolysis, linezolid+sertraline→serotonin syndrome, lisinopril+spironolactone→hyperkalaemia, methotrexate+trimethoprim→pancytopenia, and 11 others). From the 22-drug demo slice alone, with zero interaction rules, MedTangle independently flagged **11 of the 16**—6 of them at the rarer interaction-pattern tier. The 5 it missed are shown honestly on the landing scoreboard: exact cases where that interaction had too few co-reports in the FDA data to clear the conservative threshold. It prefers a miss to a false alarm. That's recall against a ground-truth set, unspun.
+
 ## How I built it
 
 - **Frontend / deploy:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, on Vercel. D3 (`d3-chord`, `d3-scale`, `d3-shape`) drives the tangle.
