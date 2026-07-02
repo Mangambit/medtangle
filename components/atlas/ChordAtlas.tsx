@@ -1,0 +1,253 @@
+"use client";
+
+import { useId, useMemo, useState } from "react";
+import type { DrugMeta, PairSignal } from "@/lib/schema";
+import { formatCount, formatOmega, tierLabel } from "@/lib/format";
+import {
+  buildChordLayout,
+  ribbonTouches,
+  type RibbonLink,
+} from "@/lib/chord-layout";
+
+type Props = {
+  drugs: DrugMeta[];
+  pairs: PairSignal[];
+  /** Current selection, so the atlas mirrors the DrugSlots below. */
+  drugA: string | null;
+  drugB: string | null;
+  /** Select a resolved pair (a ribbon click) — drives the shared readout. */
+  onSelectPair: (aKey: string, bKey: string) => void;
+  /** Select a single drug (an arc click) — fills the next empty slot. */
+  onSelectDrug: (key: string) => void;
+};
+
+/*
+ * ChordAtlas — the MedTangle "tangle" hero. A radial chord diagram of every
+ * tracked drug (arcs) and every SIGNALLED pair (ribbons). It is the visual
+ * anchor of the page and an alternate way to drive the SAME selection state the
+ * DrugSlots use: clicking a ribbon selects that pair; clicking an arc fills the
+ * next empty slot. Hover an arc to spotlight its ribbons.
+ *
+ * Honest encoding (see lib/chord-layout.ts): ribbon THICKNESS + heat COLOUR
+ * both track maxOmega025 on the fixed 0.5..6 domain; the reserved violet flag
+ * paints on top for any pair with an interactionPattern reaction. Non-signalled
+ * pairs draw nothing.
+ *
+ * Motion: ribbons stroke-dash reveal in staged order, the needle-style settle
+ * easing, all gated behind prefers-reduced-motion (static when reduced).
+ * A11y: the SVG is role="img" with a summarising label; the ranked readout +
+ * DrugSlots below remain the full keyboard path, and tier meaning is surfaced
+ * as text on hover/selection — never colour alone.
+ */
+export function ChordAtlas({
+  drugs,
+  pairs,
+  drugA,
+  drugB,
+  onSelectPair,
+  onSelectDrug,
+}: Props) {
+  const titleId = useId();
+  const layout = useMemo(
+    () => buildChordLayout(drugs, pairs),
+    [drugs, pairs],
+  );
+  const { arcs, ribbons, geometry, summary } = layout;
+  const { size, cx, cy, ringRadius } = geometry;
+
+  const [hoverKey, setHoverKey] = useState<string | null>(null);
+  const [hoverRibbon, setHoverRibbon] = useState<string | null>(null);
+
+  const selectedId =
+    drugA && drugB ? [drugA, drugB].sort().join("|") : null;
+
+  // Which drug is "active" for spotlighting: hovered arc, else a selected drug.
+  const activeKey = hoverKey ?? (drugA && !drugB ? drugA : null);
+
+  const summaryLabel =
+    `Signal atlas: ${summary.drugCount} drugs, ` +
+    `${summary.signalledPairCount} signalled pairs, ` +
+    `${summary.flaggedPairCount} with an interaction pattern. ` +
+    `Ribbon thickness and colour show co-reporting signal strength; ` +
+    `violet marks the rarer interaction-pattern pairs.`;
+
+  // Degenerate fallback: nothing to draw. The parent still renders the ranked
+  // readout + slots, so we simply render nothing here.
+  if (arcs.length === 0 || ribbons.length === 0) return null;
+
+  function ribbonState(link: RibbonLink): "active" | "dim" | "rest" {
+    if (selectedId && link.id === selectedId) return "active";
+    if (hoverRibbon && link.id === hoverRibbon) return "active";
+    if (activeKey) return ribbonTouches(link, activeKey) ? "active" : "dim";
+    if (selectedId || hoverRibbon) return "dim";
+    return "rest";
+  }
+
+  const totalRibbons = ribbons.length;
+
+  return (
+    <figure
+      style={{
+        margin: 0,
+        display: "grid",
+        gap: "0.9rem",
+        justifyItems: "center",
+      }}
+    >
+      <svg
+        viewBox={`0 0 ${size} ${size}`}
+        width="100%"
+        role="img"
+        aria-labelledby={titleId}
+        style={{
+          maxWidth: "min(100%, 34rem)",
+          height: "auto",
+          overflow: "visible",
+          touchAction: "manipulation",
+        }}
+        onMouseLeave={() => {
+          setHoverKey(null);
+          setHoverRibbon(null);
+        }}
+      >
+        <title id={titleId}>{summaryLabel}</title>
+
+        {/* RIBBONS — painted weakest-first, flags on top (see layout sort).
+            Draw-in + hover fade are pure CSS (.atlas-ribbon in globals.css),
+            gated by the global reduced-motion rule; opacity is set per-state so
+            hovering a drug spotlights its threads and dims the rest. */}
+        <g fill="none" strokeLinecap="round">
+          {ribbons.map((link, i) => {
+            const state = ribbonState(link);
+            const opacity =
+              state === "active" ? 0.96 : state === "dim" ? 0.08 : 0.62;
+            const dashLen = 2 * (size + ringRadius);
+            // Each ribbon draws in slightly later for a staged reveal.
+            const delay = `${120 + Math.round((i / totalRibbons) * 620)}ms`;
+            return (
+              <path
+                key={link.id}
+                className="atlas-ribbon"
+                d={link.path}
+                stroke={link.color}
+                strokeWidth={link.width}
+                strokeDasharray={dashLen}
+                opacity={opacity}
+                style={
+                  {
+                    "--ribbon-dash": `${dashLen}`,
+                    animationDelay: delay,
+                  } as React.CSSProperties
+                }
+                onMouseEnter={() => setHoverRibbon(link.id)}
+                onMouseLeave={() => setHoverRibbon(null)}
+                onClick={() => onSelectPair(link.aKey, link.bKey)}
+              >
+                <title>{`${link.aDisplay} + ${link.bDisplay} — ${tierLabel(link.tier)}, peak omega 0.025 ${formatOmega(link.maxOmega025)}, ${formatCount(link.signalCount)} reactions above threshold`}</title>
+              </path>
+            );
+          })}
+        </g>
+
+        {/* ARCS — one per drug. Hover to spotlight incident ribbons. */}
+        <g>
+          {arcs.map((arc) => {
+            const isActive = activeKey === arc.key;
+            const isSelected = arc.key === drugA || arc.key === drugB;
+            const dim = Boolean(activeKey) && !isActive && !isSelected;
+            const strokeColor = arc.hasFlag
+              ? "var(--flag)"
+              : "var(--line-strong)";
+            return (
+              <g key={arc.key}>
+                <path
+                  className="atlas-arc"
+                  d={arc.path}
+                  fill="none"
+                  stroke={
+                    isActive || isSelected ? "var(--ink)" : strokeColor
+                  }
+                  strokeWidth={isActive || isSelected ? 9 : 6}
+                  strokeLinecap="butt"
+                  opacity={dim ? 0.3 : 1}
+                  onMouseEnter={() => setHoverKey(arc.key)}
+                  onMouseLeave={() => setHoverKey(null)}
+                  onClick={() => onSelectDrug(arc.key)}
+                >
+                  <title>{`${arc.display} — ${formatCount(arc.signalDegree)} signalled pairs${arc.hasFlag ? ", carries an interaction pattern" : ""}. Click to add to the selection.`}</title>
+                </path>
+                <text
+                  className="readout atlas-arc-label"
+                  x={arc.label.x}
+                  y={arc.label.y}
+                  transform={`rotate(${arc.label.rotation} ${arc.label.x} ${arc.label.y})`}
+                  textAnchor={arc.label.anchor}
+                  dominantBaseline="middle"
+                  fill={
+                    dim
+                      ? "var(--ink-faint)"
+                      : isActive || isSelected
+                        ? "var(--ink)"
+                        : "var(--ink-soft)"
+                  }
+                  style={{
+                    fontSize: labelFontSize(arcs.length),
+                    fontWeight: isActive || isSelected ? 700 : 500,
+                    letterSpacing: "0.02em",
+                  }}
+                >
+                  {truncateLabel(arc.display, arcs.length)}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+
+        {/* Quiet centre mark — a still instrument hub. */}
+        <circle cx={cx} cy={cy} r={2.4} fill="var(--ink-faint)" />
+      </svg>
+
+      <figcaption
+        className="readout"
+        aria-hidden="true"
+        style={{
+          fontSize: "var(--text-caption)",
+          color: "var(--ink-faint)",
+          textAlign: "center",
+          letterSpacing: "0.04em",
+          maxWidth: "40ch",
+          lineHeight: 1.5,
+        }}
+      >
+        {hoverRibbon
+          ? ribbonCaption(ribbons, hoverRibbon)
+          : "Hover a drug to trace its signals · click a thread to read the pair"}
+      </figcaption>
+    </figure>
+  );
+}
+
+/** Caption text for a hovered ribbon — tier meaning as text, never colour alone. */
+function ribbonCaption(ribbons: RibbonLink[], id: string): string {
+  const link = ribbons.find((r) => r.id === id);
+  if (!link) return "";
+  return (
+    `${link.aDisplay} + ${link.bDisplay} · ${tierLabel(link.tier)} · ` +
+    `peak omega 0.025 ${formatOmega(link.maxOmega025)}`
+  );
+}
+
+/** Font size scales down as the ring gets crowded (12 -> ~50 drugs). */
+function labelFontSize(count: number): string {
+  if (count <= 16) return "15px";
+  if (count <= 28) return "12px";
+  if (count <= 40) return "10px";
+  return "8.5px";
+}
+
+/** Shorten labels on a crowded ring so they stay legible without overlap. */
+function truncateLabel(display: string, count: number): string {
+  if (count <= 20) return display;
+  const max = count <= 34 ? 10 : 7;
+  return display.length > max ? `${display.slice(0, max - 1)}…` : display;
+}

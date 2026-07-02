@@ -1,0 +1,297 @@
+@import "tailwindcss";
+
+/*
+ * MedTangle — "Signal Instrument" design tokens.
+ *
+ * A precise pharmacovigilance instrument, not a dashboard. Everything is
+ * grounded in signal-detection-over-noise: a cool clinical-paper ground,
+ * tinted ink (never pure black/white/grey), hairline dividers, and a single
+ * semantic signal-heat scale that encodes omega025 strength.
+ *
+ * All neutrals are TINTED cool. Colours are oklch. The signal-heat stops
+ * (--sig-0/1/2) are mirrored as literals in lib/signal-color.ts — keep in sync.
+ */
+
+:root {
+  /* --- Ground & ink (tinted, never pure) --- */
+  --ground: oklch(98.4% 0.004 250); /* faint blue-cool clinical paper */
+  --ground-raised: oklch(99.4% 0.003 250); /* slightly lifted panel surface */
+  --ground-sunken: oklch(96.4% 0.006 250); /* recessed track / rail */
+  --ink: oklch(26% 0.02 258); /* deep tinted slate — primary text */
+  --ink-soft: oklch(44% 0.018 258); /* secondary text */
+  --ink-faint: oklch(58% 0.014 258); /* tertiary / captions */
+  --line: oklch(88% 0.008 255); /* hairline divider */
+  --line-strong: oklch(80% 0.01 255); /* emphasised hairline */
+
+  /* --- Signal-heat scale (colourblind-safe: lightness + hue move together) --- */
+  --sig-0: oklch(62% 0.045 246); /* calm blue-grey — weak / near noise */
+  --sig-1: oklch(76% 0.15 74); /* amber — building signal */
+  --sig-2: oklch(60% 0.19 25); /* deep coral — strong signal */
+
+  /* --- Reserved flag: interactionPattern tier ONLY (violet-magenta) --- */
+  --flag: oklch(58% 0.19 328);
+  --flag-soft: oklch(94% 0.04 328); /* flag tint for badges/wash */
+  --flag-ink: oklch(40% 0.16 328); /* flag text on light */
+
+  /* --- Focus ring (distinct from heat + flag) --- */
+  --focus: oklch(58% 0.15 250);
+
+  /* --- Type scale (clamp, fluid) --- */
+  --text-caption: clamp(0.72rem, 0.7rem + 0.12vw, 0.8rem);
+  --text-small: clamp(0.82rem, 0.79rem + 0.16vw, 0.92rem);
+  --text-base: clamp(0.95rem, 0.9rem + 0.28vw, 1.06rem);
+  --text-lead: clamp(1.1rem, 1rem + 0.5vw, 1.3rem);
+  --text-h3: clamp(1.25rem, 1.1rem + 0.7vw, 1.6rem);
+  --text-h2: clamp(1.7rem, 1.3rem + 1.8vw, 2.6rem);
+  --text-display: clamp(2.6rem, 1.6rem + 4.6vw, 5.2rem);
+  --text-readout: clamp(2.2rem, 1.5rem + 3.4vw, 4rem);
+
+  /* --- Rhythm --- */
+  --space-panel: clamp(2rem, 1.4rem + 3vw, 5rem);
+  --measure: 68ch;
+
+  /* --- Motion (precise easing only — no bounce/elastic) --- */
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 180ms;
+  --dur-normal: 420ms;
+  --dur-slow: 720ms;
+
+  /* Font families wired in app/layout.tsx via next/font (variables). */
+  --font-display: var(--font-instrument-serif), Georgia, serif;
+  --font-body: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+
+  color-scheme: light;
+}
+
+/* Dark variant — kept cheap: same semantics, inverted ground/ink. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: oklch(20% 0.018 258);
+    --ground-raised: oklch(24% 0.02 258);
+    --ground-sunken: oklch(17% 0.016 258);
+    --ink: oklch(93% 0.008 255);
+    --ink-soft: oklch(76% 0.012 255);
+    --ink-faint: oklch(62% 0.014 255);
+    --line: oklch(34% 0.014 258);
+    --line-strong: oklch(44% 0.016 258);
+
+    --sig-0: oklch(66% 0.05 246);
+    --sig-1: oklch(80% 0.15 74);
+    --sig-2: oklch(66% 0.19 25);
+
+    --flag: oklch(70% 0.17 328);
+    --flag-soft: oklch(30% 0.08 328);
+    --flag-ink: oklch(86% 0.12 328);
+    --focus: oklch(72% 0.14 250);
+
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* All numbers, drug names, and MedDRA terms use the mono readout face. */
+.readout {
+  font-family: var(--font-mono);
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: -0.01em;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+}
+
+.display-italic {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* Visible, high-contrast keyboard focus everywhere. */
+:where(a, button, input, [tabindex], summary, [role="option"]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* Motion is opt-in per element via .settle utilities; gate globally too. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Reusable "settle into place" reveal — transform/opacity only. */
+@keyframes settle-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/*
+ * Gauge needle settle: the needle is DRAWN at its resting angle (correct in
+ * every engine); this only sweeps it in from the low end. --needle-sweep is the
+ * signed start offset set per-value inline. transform-box: view-box keeps the
+ * px transform-origin in SVG user units so the pivot is the hub. Gated by the
+ * global reduced-motion rule, which zeroes the duration -> renders at rest.
+ */
+.gauge-needle {
+  transform-box: view-box;
+  animation: needle-settle var(--dur-slow) var(--ease-settle) both;
+}
+@keyframes needle-settle {
+  from {
+    transform: rotate(var(--needle-sweep, 0deg));
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+/* Readout head: stacked on mobile, gauge to the side from ~860px up. */
+@media (min-width: 860px) {
+  .readout-head {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem) !important;
+  }
+}
+
+/* The gauge sits to the right on wide screens; centred when stacked. */
+.readout-gauge {
+  justify-self: center;
+  width: 100%;
+  max-width: 22rem;
+}
+
+/* Instrument panel: constrain measure, generous gutters. */
+.instrument {
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: var(--space-panel) clamp(1.1rem, 0.6rem + 3vw, 4rem)
+    clamp(3rem, 2rem + 4vw, 6rem);
+}
+
+/*
+ * ChordAtlas — the tangle hero. All motion is pure CSS so it is compositor-
+ * driven and cannot get stuck, and it is gated by the global reduced-motion
+ * rule above (which zeroes animation/transition durations -> static render).
+ */
+.atlas-ribbon {
+  cursor: pointer;
+  /* Staged draw-in: stroke sweeps from fully-dashed to solid. --ribbon-dash and
+     the per-ribbon animation-delay are set inline. */
+  animation: ribbon-draw var(--dur-slow) var(--ease-settle) both;
+  transition:
+    opacity var(--dur-normal) var(--ease-settle),
+    stroke-width var(--dur-fast) var(--ease-settle);
+}
+@keyframes ribbon-draw {
+  from {
+    stroke-dashoffset: var(--ribbon-dash, 1200);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.atlas-arc {
+  cursor: pointer;
+  transition:
+    opacity var(--dur-fast) var(--ease-settle),
+    stroke-width var(--dur-fast) var(--ease-settle),
+    stroke var(--dur-fast) var(--ease-settle);
+}
+.atlas-arc-label {
+  pointer-events: none;
+  user-select: none;
+  transition: fill var(--dur-fast) var(--ease-settle);
+}
+
+/* Atlas hero: diagram + legend stack on mobile, side-by-side from ~820px. */
+@media (min-width: 820px) {
+  .atlas-stage {
+    grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr) !important;
+    gap: clamp(2rem, 1rem + 4vw, 4rem) !important;
+  }
+}
+
+/* Expandable per-reaction "why this tier" row. Native <details>, no JS. */
+.signal-bar-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.85rem 0;
+  display: block;
+}
+.signal-bar-summary::-webkit-details-marker {
+  display: none;
+}
+.signal-bar-cue {
+  font-size: var(--text-caption);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.85;
+  transition: color var(--dur-fast) var(--ease-settle);
+}
+.signal-bar-cue::after {
+  content: " +";
+  font-weight: 700;
+}
+.signal-bar-details[open] .signal-bar-cue::after {
+  content: " −";
+}
+.signal-bar-summary:hover .signal-bar-cue,
+.signal-bar-details[open] .signal-bar-cue {
+  color: var(--ink-soft) !important;
+}
+
+/* Dual slots: side by side from ~620px. */
+.slot-grid {
+  display: grid;
+  gap: clamp(0.9rem, 0.6rem + 1.5vw, 1.6rem);
+  grid-template-columns: 1fr;
+}
+@media (min-width: 620px) {
+  .slot-grid {
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+  }
+}
