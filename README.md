@@ -1,16 +1,26 @@
 # MedTangle — Polypharmacy Signal Atlas
 
-A data-driven second look at drug-combination adverse-event patterns, reconstructed from public FDA adverse-event reports. Pick two drugs and MedTangle surfaces which serious reactions that pair is co-reported with more often than a spontaneous-report database would lead you to expect — as a screening signal for a human to investigate, never a verdict.
+A data-driven second look at drug-combination adverse-event patterns, reconstructed from public FDA adverse-event reports. Load your medication list and MedTangle ranks every pair in your regimen by interaction risk — from disproportionality signals to rare, stronger interaction patterns — all sourced from FAERS, never a verdict.
 
-**Live demo:** https://medtangle.vercel.app (12-drug demo, deployed, public)
+**Live demo:** https://medtangle.vercel.app (22-drug atlas, 231 interaction pairs, deployed, public)
 
-![MedTangle — the radial tangle of 12 drugs and their co-reported serious reactions](packaging/hero.png)
+![MedTangle — the landing hero of strongest signals in the atlas, ranked](packaging/hero.png)
 
 > _Screenshot: `packaging/hero.png`. Additional captures live alongside it in `packaging/`._
 
 ## The honest hook
 
 In January 2024 the NLM retired its free RxNorm drug-interaction API — the expert-curated endpoint a lot of tooling depended on. MedTangle does not resurrect it and does not pretend to. Instead it reconstructs a *signal* from the FDA's own public FAERS adverse-event reports: if two drugs keep appearing together in reports of the same serious reaction, more than each drug's individual reporting rate predicts, that's worth a closer look. This is **a data-driven second look reconstructed from public FDA adverse-event reports** — a screening lens, not an expert-validated interaction database.
+
+## What it does now
+
+**Primary:** Load a list of your medications (up to 12) and MedTangle scans all pairs and returns a ranked, worst-first watch-list of every interaction signal, with plain-language summaries ("6 of your 6 medications form pairs with a signal — 2 carry the rarer interaction-pattern flag worth asking a pharmacist about"). This is the polypharmacy scenario the name always promised: turn the tool from "confirm one pair I suspected" into "scan my whole regimen."
+
+**Secondary:** Pick two drugs directly to inspect a single pair in detail — the gauge, the tiered breakdown, and every signal number (Ω, co-report count, PRR).
+
+**Landing:** The hero shows the top-signal drug-pair interactions in the atlas, ranked by interaction-pattern frequency, clickable.
+
+**Verify:** Every co-report count links to the live openFDA query for that exact (drug-pair, reaction), so a reviewer can check the raw data — no black box.
 
 ## Method
 
@@ -31,7 +41,7 @@ Every statistic is built from conjunctive FAERS report counts for one unordered 
 
 `E = nAB · nR / N` — the expected co-report count if R were independent of the pair (A, B) appearing together at all. **Limitation:** this is a background-rate baseline, not an interaction baseline. It is confounded by co-prescription — if A and B are prescribed together because those patients are sicker, R looks over-represented with the pair even with zero pharmacological interaction.
 
-### 2. Ω and Ω₀.₂₅ — Bayesian-shrinkage disproportionality (Norén et al., Stat Med 2008)
+### 2. Ω and Ω₀.₂₅ — Bayesian-shrinkage disproportionality (Norén GN, Sundberg R, Bate A, Edwards IR, Stat Med 2008)
 
 `Ω = log2( (nABR + 0.5) / (E + 0.5) )`
 
@@ -93,10 +103,15 @@ It uses `meta.results.total` for cell counts and `count=patient.reaction.reactio
 ```
 openFDA FAERS  ──►  scripts/precompute.ts  ──►  lib/data/signals.json  ──►  Next.js app
   (public API)       (offline, one-time)         (static, schema-valid)      (reads JSON)
+                                                                              + verify links
+                                                                              + regimen scanner
+                                                                              + shareable URLs
 ```
 
 - **Offline precompute** ([`scripts/precompute.ts`](scripts/precompute.ts)) pulls FAERS cell counts from openFDA, computes a `ReactionSignal` per (pair, reaction) via `computeReactionSignal`, validates the whole bundle against the Zod schema, and writes it to `lib/data/signals.json`. It is call-efficient by design (shared marginals like `N`, per-drug `nA`, and per-reaction `nR` are each fetched once and reused) so a keyless run stays under openFDA's 240 req/min · 1000 req/day budget.
 - **The deployed app reads the precomputed static JSON.** It makes **no live openFDA call in the hot path** — demo-safe: the live demo cannot break because a public API rate-limited or went down.
+- **Verify links:** every co-report count on the detail page links to `https://api.fda.gov/drug/event.json?search=...` with the exact (drugA, drugB, reaction) filters, so reviewers can verify the raw FAERS data themselves.
+- **Regimen scanner:** accepts a list of medications (up to 12) encoded in the URL (?meds=...) and returns a ranked watch-list of all pair signals, worst-first. Shareable & bookmarkable.
 - **No runtime keys.** openFDA needs no key; a `DATA_GOV_API_KEY` only raises the *precompute* request budget and is read from the environment, never committed.
 
 ## Data source
@@ -111,7 +126,7 @@ npm install
 npm run dev        # Next.js dev server (reads the committed signals.json)
 npm run test       # vitest — the full stats test suite (26 tests)
 npm run build      # production build
-npm run precompute # offline: rebuild lib/data/signals.json from openFDA (12-drug demo set)
+npm run precompute # offline: rebuild lib/data/signals.json from openFDA (22-drug atlas)
 npm run verify:ref # no-network tripwire: recompute the reference cells and print them
 ```
 
@@ -141,7 +156,7 @@ FAERS is a **spontaneous-reporting** database, and every signal inherits its bia
 - **Co-mention ≠ co-occurrence in a patient** — same-report ≠ same patient at the same time.
 - **Confounded by co-prescription** — the reason the two-tier split exists; the crude Ω/PRR baseline cannot separate a real interaction from sicker patients getting more drugs.
 
-MedTangle is a **screening / hypothesis-generating** tool. It is **not** a validated drug-interaction checker, **not** a measure of risk or causation, **not** the retired NLM database, and **not** medical advice. The 12-drug demo set (66 pairs) and curated reaction list are non-exhaustive; the method scales unchanged to the full FAERS drug set.
+MedTangle is a **screening / hypothesis-generating** tool. It is **not** a validated drug-interaction checker, **not** a measure of risk or causation, **not** the retired NLM database, and **not** medical advice. The current atlas covers 22 drugs (231 precomputed pairs) and a curated reaction list; the method scales unchanged to the full FAERS drug set.
 
 ## Stack
 
@@ -149,4 +164,8 @@ Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · D3 (`d3-chord`/`d3-sca
 
 ## Live demo
 
-**https://medtangle.vercel.app** — try `digoxin + amiodarone` and `warfarin + aspirin`.
+**https://medtangle.vercel.app**
+
+**Try the regimen scanner:** load the one-click sample elderly regimen (warfarin, aspirin, simvastatin, amiodarone, digoxin, metformin) and watch it rank the 6 pair signals, worst-first.
+
+**Or pick two drugs:** try `digoxin + amiodarone` (torsade de pointes interaction pattern) and `warfarin + aspirin` (textbook bleeding co-reporting signal).

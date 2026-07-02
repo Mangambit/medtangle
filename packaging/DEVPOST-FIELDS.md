@@ -14,10 +14,10 @@ MedTangle
 
 ## 2. Tagline / Elevator Pitch
 
-**Character count: 194 / 200 limit**
+**Character count: 183 / 200 limit**
 
 ```
-A second look at drug-combination safety, reconstructed from the FDA's own public adverse-event reports: pick two drugs and see which serious reactions get reported with that pair more than chance predicts.
+Scan your medication list and see which drug pairs are flagged as interaction signals in the FDA's adverse-event data, ranked worst-first — no medical advice, just a screening signal for your pharmacist.
 ```
 
 ---
@@ -32,22 +32,23 @@ You can. The FDA's FAERS system is a public firehose of spontaneous adverse-even
 
 ### **What It Does**
 
-You pick two drugs. MedTangle surfaces which serious reactions that pair is co-reported with more than chance predicts, and it splits every finding into two honest tiers:
+**Primary — the regimen scanner:** Paste or load a list of your medications (up to 12) and MedTangle scans all pairs and returns a ranked, worst-first watch-list with a plain-language summary ("6 of your 6 medications form pairs with a signal — 2 carry the rarer interaction-pattern flag"). No medical advice — just a screening signal to bring to your pharmacist.
 
-- **Co-reporting signal** — the reaction is over-represented for this pair (a disproportionality signal). This is confounded by co-prescription: sicker patients get more drugs and have more events, so this tier says "look here," not "this is an interaction."
-- **Interaction pattern** — the rarer, stronger flag. The pair co-reports the reaction *in excess of what each drug shows on its own*. This tier is deliberate and conservative; most findings never reach it.
+**Secondary — single-pair lookup:** Pick two drugs directly and inspect the signal in detail: the gauge, the two-tier breakdown, and every number (Ω₀.₂₅, co-report count, PRR). Includes a link to the raw openFDA data for that exact pair-and-reaction so you can verify the source.
 
-The whole thing is visualized as a radial "tangle" — a chord diagram where every thread is a drug pair that lights up with a co-reported serious reaction — plus a per-pair readout with a signal gauge and an inspectable "why this tier" breakdown (Ω₀.₂₅, co-report count, PRR). No black box: every number that drives a tier is on screen.
+**Design:** Radial chord diagram visualization; per-pair readout with an inspectable breakdown; shareable URLs so a finding can be bookmarked or sent to your pharmacist. No black box: every number that drives a tier is on screen.
 
 ### **How I Built It**
 
 - **Frontend / deploy:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, on Vercel. D3 (`d3-chord`, `d3-scale`, `d3-shape`) drives the tangle.
 - **Data:** openFDA drug/event (FAERS) — public, no PHI, no API key required. Queries hit only `patient.drug.openfda.generic_name` and `patient.reaction.reactionmeddrapt.exact`; all cell counts are conjunctive (drug A AND drug B AND reaction R).
 - **The statistics** (all in one pure, dependency-free module):
-  - **Norén Ω / Ω₀.₂₅** — a Bayesian-shrinkage log2 disproportionality score with a 0.5 continuity correction, using Norén et al.'s closed-form 2.5% lower-bound approximation. The *lower bound*, not the point estimate, is the gate — so a handful of coincidental co-reports can't clear the bar.
+  - **Norén Ω / Ω₀.₂₅** — a Bayesian-shrinkage log2 disproportionality score with a 0.5 continuity correction, using Norén GN et al.'s closed-form 2.5% lower-bound approximation. The *lower bound*, not the point estimate, is the gate — so a handful of coincidental co-reports can't clear the bar.
   - **PRR** — the classic pharmacovigilance proportional reporting ratio, returned as `null` (never NaN/Infinity) for degenerate 2×2 tables.
   - **Additive interaction excess** — a RERI-style contrast, P(R|A,B) − (P(R|A) + P(R|B) − P(R)). This is what makes the interaction-pattern tier honest: because single-drug rates are *subtracted* not multiplied, it doesn't over-penalize already-risky co-prescribed drugs the way a multiplicative ratio does.
   - **Two-tier classifier** gating on Ω₀.₂₅ > log2(2), a real co-report volume floor (≥ 5), and additive excess > 0.015 — every threshold calibrated on null controls and known positive controls, with the trade-offs documented in code.
+- **Verify links:** every co-report count links to the live openFDA query for that exact (drugA, drugB, reaction), so reviewers can spot-check the raw FAERS data themselves — strengthens the credibility story.
+- **Regimen scanner & shareable URLs:** accepts a list of medications (?meds=...) and ranks all pairs by signal; includes a one-click sample elderly regimen; URLs are shareable so findings can be bookmarked or shared with a pharmacist.
 - **Boundaries:** every openFDA count is validated (Zod schemas + explicit invariant checks) so bad upstream data fails loudly in the offline precompute instead of silently corrupting a signal.
 - **Tests:** 26 tests in the stats module, including a de-circularized reference tripwire — it reproduces reference numbers computed independently in Python from the same hard-coded FAERS cells, so if the implementation ever drifts from the agreed math, a test goes red. Plus null-control and positive-control regression tests pinned to the calibrated thresholds.
 - **Demo-safe by design:** a precompute pipeline hits openFDA offline and bakes every result to a static, schema-valid `signals.json`. The deployed app reads that JSON — it makes **no live API call in the hot path**, so the demo cannot break because a public API rate-limited or went down mid-judging.
@@ -60,11 +61,13 @@ Keeping the live demo unbreakable meant precomputing everything offline to stati
 
 ### **Accomplishments That I'm Proud Of**
 
-With zero medical rules baked in — no interaction table, no clinical rules, just the disproportionality math running over raw FAERS counts — MedTangle independently surfaces **digoxin + amiodarone → torsade de pointes** as an *interaction pattern*. That's a real, documented, dangerous cardiac synergy that cardiologists warn about. The tool found it from the reporting data alone, and the same pair also lights up QT prolongation and hypokalaemia, exactly the mechanism you'd expect. It rediscovered a known hazard from first principles.
+**The regimen-scan feature:** Building a medication-list scanner that ranks all pair signals at once transforms MedTangle from "confirm one pair I suspected" into "scan my whole medication regimen in one go" — that's the polypharmacy story the name always promised. The one-click sample elderly regimen (warfarin, aspirin, simvastatin, amiodarone, digoxin, metformin) loads with 6 pair signals ranked worst-first, a real, clinically relevant scenario.
 
-I'm also proud that I deployed an honestly-framed tool. Warfarin+aspirin is a textbook bleeding interaction, and the app surfaces it as a strong *co-reporting* signal with the explanation "look here" — never overclaiming it as a validated interaction. Every threshold is documented, every trade-off is visible, and the disclaimer is clear: this is a screening lens, not medical advice.
+**Data-driven rediscovery:** With zero medical rules baked in — no interaction table, no clinical rules, just the disproportionality math running over raw FAERS counts — MedTangle independently surfaces **digoxin + amiodarone → torsade de pointes** as an *interaction pattern*. That's a real, documented, dangerous cardiac synergy that cardiologists warn about. It rediscovered a known hazard from first principles.
 
-I shipped it deployed (26 tests, all passing), open-source, and tested (including a de-circularized reference tripwire that would go red if the implementation ever drifted from the math).
+**Honest framing:** Warfarin+aspirin is a textbook bleeding interaction, and the app surfaces it as a strong *co-reporting* signal with the explanation "look here" — never overclaiming it as a validated interaction. Every threshold is documented, every trade-off is visible, and the disclaimer is clear. I also shipped verify-links (every co-report count links to the live openFDA query) so reviewers can spot-check the raw data themselves.
+
+**Shipped & tested:** Deployed (26 tests, all passing), open-source, and tested (including a de-circularized reference tripwire that would go red if the implementation ever drifted from the math).
 
 ### **What I Learned**
 
@@ -100,9 +103,10 @@ https://medtangle.vercel.app
 [Add after `git push` makes the repo public]
 ```
 
-**Suggested demo pairs:**
-- **digoxin + amiodarone** → torsade de pointes lights up as an *interaction pattern* (the moment the tool rediscovered a real, famous cardiac hazard from raw data).
-- **warfarin + aspirin** → the textbook bleeding pair; a strong *co-reporting* signal, honestly not forced up to interaction-pattern because each drug already reports bleeding on its own.
+**Suggested demo starting points:**
+- **Load the sample regimen** — one-click "elderly patient" with warfarin, aspirin, simvastatin, amiodarone, digoxin, metformin. Watch the ranked watch-list light up with 6 pair signals, worst-first. **digoxin + amiodarone** leads for torsade de pointes.
+- **Or paste your own meds** — up to 12 drugs, then scan.
+- **Or pick a single pair** — try **warfarin + aspirin** (the textbook bleeding pair; a strong *co-reporting* signal, honestly not forced up to interaction-pattern because each drug already reports bleeding on its own).
 
 ---
 
@@ -142,7 +146,7 @@ FAERS is a spontaneous-reporting database, and every signal inherits its biases:
 - **Co-mention ≠ co-occurrence** — two drugs and a reaction on the same report doesn't prove they happened in the same patient at the same time.
 - **Confounded by co-prescription** — the whole reason the two-tier split exists.
 
-**MedTangle is a screening / hypothesis-generating tool.** It is **not** causal, **not** a validated interaction, **not** the retired NLM database, and **not** medical advice — nothing here should start, stop, or change a medication. It runs on a curated 12-drug demo set (66 pairs) today; the method scales unchanged to the full FAERS drug set.
+**MedTangle is a screening / hypothesis-generating tool.** It is **not** causal, **not** a validated interaction, **not** the retired NLM database, and **not** medical advice — nothing here should start, stop, or change a medication. It currently covers 22 drugs (231 precomputed pairs); the method scales unchanged to the full FAERS drug set.
 
 ---
 

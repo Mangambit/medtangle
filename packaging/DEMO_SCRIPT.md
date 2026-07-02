@@ -1,16 +1,16 @@
 # MedTangle — Demo Video Shot-List (≤2:30)
 
-> Screen-recording of the **live site** (https://medtangle.vercel.app) + **Dariush's own voice.** Open on the hook, NOT the disclaimer. Keep it fast — the tangle is the star; let it move. (From Judge consult #2, 2026-07-01.)
+> Screen-recording of the **live site** (https://medtangle.vercel.app) + **Dariush's own voice.** Open on the hook, NOT the disclaimer. Keep it fast — the climax is the regimen scan; let it land. (Updated 2026-07-02.)
 
 | Time | On screen | What Dariush says |
 |---|---|---|
-| **0:00–0:12** | Cold open on the full **tangle**, drugs already labeled. | "This is every FDA adverse-event report for twelve common drugs — and every thread is a pair of drugs that get reported together with a serious reaction more than chance would predict." |
-| **0:12–0:35** | Slowly hover across a couple of drug arcs so their threads light up. | "Older patients take five, ten drugs at once. Which combinations are quietly showing up in the data? That's the question no one can eyeball — so I built MedTangle to read it straight from the FDA's public FAERS database." |
-| **0:35–1:05** | Type **Warfarin**, then **Aspirin** into the two boxes; the readout + gauge snap in. Point at the gauge. | "Pick two drugs and it pulls the signal live. This needle is a conservative statistical lower bound — I'm deliberately understating, not hyping." |
-| **1:05–1:45** | Scroll to the tiered bars; expand one **"why this tier"** to show Ω, co-reports, PRR. | "Two tiers. Grey co-reporting means the reaction is over-represented — but could just be co-prescription. Violet — interaction pattern — means the excess sits *beyond* what each drug shows alone. That's the rarer, stronger flag. And every number is inspectable — no black box." |
-| **1:45–2:15** | The one-line banner (or to camera). | "This is a screening signal, not a diagnosis or medical advice — it tells a clinician where to look, not what to do. It runs on twelve drugs today and scales to the full FAERS drug set." |
-| **2:15–2:30** | Back to the full tangle. Hard cut. | "MedTangle — turning the FDA's messiest public dataset into one honest picture of polypharmacy risk. Solo-built, deployed, open source." |
+| **0:00–0:12** | Cold open on the **landing hero** — top signals ranked. | "In January 2024 the NLM retired its free drug-interaction API. I wanted to rebuild a *signal* from the FDA's own public data instead of pretending that database still exists." |
+| **0:12–0:30** | Scroll / pan to show the **ranked list of top signals**, clickable. | "MedTangle reads the FDA's FAERS adverse-event reports and surfaces drug pairs that keep showing up together with the same serious reaction more than chance would predict." |
+| **0:30–1:15** | **Click on the regimen scanner input**, then click "load sample regimen" — warfarin, aspirin, simvastatin, amiodarone, digoxin, metformin auto-load. The chord diagram lights up. | "But here's the real use case: older patients take five, ten drugs at once. So I added a regimen scanner — paste your meds, or load a sample, and it scans every pair and ranks them worst-first." |
+| **1:15–1:50** | The **ranked watch-list** of 6 signals appears on screen, worst-first. Scroll or highlight **digoxin + amiodarone**. | "Six pairs light up in this elderly regimen. Top signal: digoxin and amiodarone — torsade de pointes. That's a real, documented cardiac synergy. The tool found it from raw data alone, no medical rules baked in. Two tiers — grey co-reporting, violet interaction-pattern." |
+| **1:50–2:15** | Click into one pair detail (e.g., digoxin + amiodarone); show the gauge, the tier breakdown, the "why this tier" with Ω₀.₂₅, co-report count. Maybe click a verify link. | "Every number is inspectable — Ω₀.₂₅, co-report count, PRR. Click the link and you're at the live FDA query for that exact pair and reaction. No black box." |
+| **2:15–2:30** | Back to the ranked list or the full tangle. Hard cut. | "MedTangle — scan your regimen, find signals worth asking your pharmacist about. Data-driven, deployed, honest. Solo-built." |
 
-**Best demo pair for the "wow":** `digoxin + amiodarone` → torsade de pointes lights up as an *interaction pattern* (a real, famous, dangerous synergy the tool found from raw data). Consider swapping it in at 0:35 if you want the strongest single moment. `warfarin + aspirin` → INR-increased is the cleaner "everyone knows this pair" reference.
+**Why this structure:** The regimen scan is the strongest demo moment — it shows the tool solving a real polypharmacy problem (scanning 6 meds at once) in one screen, and the top signal is a famous, dangerous interaction that validates the math. That's a far more compelling climax than a single pair lookup.
 
 **Rules reminders:** ≤5 min max (aim ≤2:30), upload to YouTube (unlisted is fine) or Google Drive, **your own voice** — a student panel rewards "a real kid built this"; an AI voiceover reads as inauthentic.
