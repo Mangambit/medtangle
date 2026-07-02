@@ -1,6 +1,6 @@
 import { SignalsBundleSchema } from "@/lib/schema";
 import { formatCount, formatGeneratedAt } from "@/lib/format";
-import { Instrument } from "@/components/instrument/Instrument";
+import { RegimenInstrument } from "@/components/regimen/RegimenInstrument";
 import rawSignals from "@/lib/data/signals.json";
 
 /*
@@ -48,13 +48,14 @@ export default function Home() {
           style={{
             fontSize: "var(--text-lead)",
             color: "var(--ink-soft)",
-            maxWidth: "52ch",
+            maxWidth: "54ch",
             margin: "0 0 1.4rem",
           }}
         >
-          Which drug pairs get co-reported with serious reactions? Read straight
-          from the FDA&rsquo;s public adverse-event data &mdash; as screening
-          signals, never risk or advice.
+          List your medications and MedTangle scans every pair in the regimen,
+          ranking which get co-reported with serious reactions in the
+          FDA&rsquo;s public data &mdash; worst first, as screening signals to
+          raise with a pharmacist, never risk or advice.
         </p>
         <p
           className="readout"
@@ -74,7 +75,7 @@ export default function Home() {
         </p>
       </header>
 
-      <Instrument drugs={bundle.drugs} pairs={bundle.pairs} />
+      <RegimenInstrument drugs={bundle.drugs} pairs={bundle.pairs} />
 
       {/* How to read the scale — grounds the heat ramp and the flag tier. */}
       <section

@@ -295,3 +295,149 @@ body {
     align-items: end;
   }
 }
+
+/*
+ * Regimen watch-list rows. The collapsed summary is a real <button> laid out
+ * as a grid: [rank] [pair + reaction] [heat rail + omega] [expand cue]. On
+ * narrow screens the metric block drops under the body so nothing overflows at
+ * 375px. Mobile-first: the base rules are the phone layout; the wider grid is
+ * an enhancement from ~560px up.
+ */
+.watch-row-summary {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "rank body"
+    "rank metric";
+  column-gap: 0.9rem;
+  row-gap: 0.5rem;
+  align-items: center;
+  padding: 0.9rem 0;
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.watch-row-summary:disabled {
+  cursor: default;
+}
+@media (min-width: 560px) {
+  .watch-row-summary {
+    grid-template-columns: auto minmax(0, 1fr) minmax(9rem, 12rem) auto;
+    grid-template-areas: "rank body metric cue";
+    column-gap: clamp(0.9rem, 0.5rem + 1.5vw, 1.6rem);
+    row-gap: 0;
+  }
+}
+.watch-row-rank {
+  grid-area: rank;
+  font-size: var(--text-small);
+  font-weight: 700;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+  min-width: 1.4rem;
+  text-align: right;
+}
+.watch-row-body {
+  grid-area: body;
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.watch-row-line1 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.watch-row-reaction {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--ink-soft);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.watch-row-metric {
+  grid-area: metric;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.watch-row-metric > span:first-child {
+  flex: 1 1 auto;
+  min-width: 3rem;
+}
+@media (min-width: 560px) {
+  .watch-row-metric {
+    justify-content: flex-end;
+  }
+}
+.watch-row-cue {
+  grid-area: cue;
+  display: none;
+  font-size: var(--text-h3);
+  font-weight: 400;
+  color: var(--ink-faint);
+  width: 1.2rem;
+  text-align: center;
+  transition: color var(--dur-fast) var(--ease-settle);
+}
+@media (min-width: 560px) {
+  .watch-row-cue {
+    display: block;
+  }
+}
+.watch-row-summary:not(:disabled):hover .watch-row-cue,
+.watch-row-summary:not(:disabled):hover .watch-row-reaction {
+  color: var(--ink-soft);
+}
+
+/* Regimen atlas + input surface: diagram and controls stack on mobile,
+   side-by-side from ~860px so the growing chip list stays readable. */
+.regimen-stage {
+  display: grid;
+  gap: clamp(1.4rem, 1rem + 2vw, 2.6rem);
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 860px) {
+  .regimen-stage {
+    grid-template-columns: minmax(0, 1.05fr) minmax(18rem, 0.95fr);
+    gap: clamp(2rem, 1rem + 3vw, 3.5rem);
+  }
+}
+
+/* The mode toggle (single pair ⇄ full regimen). Segmented, hairline. */
+.mode-toggle {
+  display: inline-flex;
+  padding: 0.2rem;
+  gap: 0.2rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--ground-sunken);
+}
+.mode-toggle button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  font-size: var(--text-caption);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  transition:
+    background var(--dur-fast) var(--ease-settle),
+    color var(--dur-fast) var(--ease-settle);
+}
+.mode-toggle button[aria-pressed="true"] {
+  background: var(--ground-raised);
+  color: var(--ink);
+  box-shadow: 0 1px 3px -1px oklch(30% 0.03 258 / 0.3);
+}

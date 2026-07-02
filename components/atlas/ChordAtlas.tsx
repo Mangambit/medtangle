@@ -19,6 +19,13 @@ type Props = {
   onSelectPair: (aKey: string, bKey: string) => void;
   /** Select a single drug (an arc click) — fills the next empty slot. */
   onSelectDrug: (key: string) => void;
+  /**
+   * Regimen spotlight: when non-empty, ONLY these drug keys and the ribbons
+   * running BETWEEN them stay lit; everything else dims. Turns the whole-atlas
+   * hero into "here is your regimen inside the tangle". Undefined/empty = the
+   * normal single-pair behaviour (hover + selection spotlight).
+   */
+  spotlightKeys?: Set<string>;
 };
 
 /*
@@ -46,6 +53,7 @@ export function ChordAtlas({
   drugB,
   onSelectPair,
   onSelectDrug,
+  spotlightKeys,
 }: Props) {
   const titleId = useId();
   const layout = useMemo(
@@ -60,6 +68,13 @@ export function ChordAtlas({
 
   const selectedId =
     drugA && drugB ? [drugA, drugB].sort().join("|") : null;
+
+  // Regimen spotlight is active only when at least two drugs are listed (a
+  // single drug has no threads to trace). When active it overrides the
+  // hover/selection spotlight so the picture reads as "your regimen".
+  const spotlightActive = Boolean(spotlightKeys && spotlightKeys.size >= 2);
+  const inSpotlight = (key: string): boolean =>
+    spotlightActive ? spotlightKeys!.has(key) : false;
 
   // Which drug is "active" for spotlighting: hovered arc, else a selected drug.
   const activeKey = hoverKey ?? (drugA && !drugB ? drugA : null);
@@ -76,6 +91,12 @@ export function ChordAtlas({
   if (arcs.length === 0 || ribbons.length === 0) return null;
 
   function ribbonState(link: RibbonLink): "active" | "dim" | "rest" {
+    // Regimen spotlight wins: only threads whose BOTH ends are in the regimen
+    // stay lit; a hovered regimen ribbon still reads as fully active.
+    if (spotlightActive) {
+      if (hoverRibbon && link.id === hoverRibbon) return "active";
+      return inSpotlight(link.aKey) && inSpotlight(link.bKey) ? "active" : "dim";
+    }
     if (selectedId && link.id === selectedId) return "active";
     if (hoverRibbon && link.id === hoverRibbon) return "active";
     if (activeKey) return ribbonTouches(link, activeKey) ? "active" : "dim";
@@ -149,12 +170,20 @@ export function ChordAtlas({
           })}
         </g>
 
-        {/* ARCS — one per drug. Hover to spotlight incident ribbons. */}
+        {/* ARCS — one per drug. Hover to spotlight incident ribbons; when a
+            regimen is active, the regimen's arcs stay lit and the rest dim. */}
         <g>
           {arcs.map((arc) => {
-            const isActive = activeKey === arc.key;
-            const isSelected = arc.key === drugA || arc.key === drugB;
-            const dim = Boolean(activeKey) && !isActive && !isSelected;
+            const inReg = inSpotlight(arc.key);
+            const isActive = spotlightActive
+              ? inReg
+              : activeKey === arc.key;
+            const isSelected = spotlightActive
+              ? inReg
+              : arc.key === drugA || arc.key === drugB;
+            const dim = spotlightActive
+              ? !inReg
+              : Boolean(activeKey) && !isActive && !isSelected;
             const strokeColor = arc.hasFlag
               ? "var(--flag)"
               : "var(--line-strong)";

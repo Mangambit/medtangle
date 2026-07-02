@@ -1,0 +1,381 @@
+"use client";
+
+import { useCallback, useMemo, useState } from "react";
+import type { DrugMeta, PairSignal } from "@/lib/schema";
+import { ChordAtlas } from "@/components/atlas/ChordAtlas";
+import { AtlasLegend } from "@/components/atlas/AtlasLegend";
+import { SignalReadout } from "@/components/instrument/SignalReadout";
+import { indexDrugs, findPair, featuredPair } from "@/components/instrument/pairLogic";
+import {
+  SAMPLE_REGIMEN,
+  REGIMEN_MAX,
+  addToRegimen,
+  removeFromRegimen,
+  toggleInRegimen,
+  summarizeRegimen,
+} from "@/lib/regimen";
+import { formatCount } from "@/lib/format";
+import { MedicationInput } from "./MedicationInput";
+import { MedicationChips } from "./MedicationChips";
+import { WatchList } from "./WatchList";
+
+type Props = {
+  drugs: DrugMeta[];
+  pairs: PairSignal[];
+};
+
+/*
+ * RegimenInstrument — the unified MedTangle experience.
+ *
+ * The user's MEDICATION LIST is the single source of truth. One "add
+ * medication" typeahead grows a chip list; the readout below adapts to how many
+ * drugs are listed:
+ *   0 drugs → an empty prompt + "try a sample elderly regimen", with a live
+ *             FEATURED pair as a never-blank example (mirrors the old landing).
+ *   1 drug  → a prompt to add another (a pair needs two).
+ *   2 drugs → the familiar single-pair SignalReadout — the two-drug flow, now
+ *             just the smallest regimen (nothing about it is broken or lost).
+ *   3–12    → the ranked WATCH-LIST across all C(N,2) intra-regimen pairs.
+ *
+ * The ChordAtlas is shared: whenever ≥2 drugs are listed it SPOTLIGHTS only the
+ * regimen's arcs + the threads among them, dimming the rest — the tangle made
+ * personal. Clicking an arc toggles that drug in/out of the regimen; clicking a
+ * thread adds both its drugs. All state lives here; the pieces stay pure.
+ */
+export function RegimenInstrument({ drugs, pairs }: Props) {
+  const index = useMemo(() => indexDrugs(drugs), [drugs]);
+  const featured = useMemo(() => featuredPair(pairs), [pairs]);
+
+  // Only sample keys that actually exist in the bundle (future-proof).
+  const validDrugKeys = useMemo(
+    () => new Set(drugs.map((d) => d.generic)),
+    [drugs],
+  );
+  const sample = useMemo(
+    () => SAMPLE_REGIMEN.filter((k) => validDrugKeys.has(k)),
+    [validDrugKeys],
+  );
+
+  const [regimen, setRegimen] = useState<string[]>([]);
+
+  const handleAdd = useCallback(
+    (key: string) => setRegimen((r) => addToRegimen(r, key)),
+    [],
+  );
+  const handleRemove = useCallback(
+    (key: string) => setRegimen((r) => removeFromRegimen(r, key)),
+    [],
+  );
+  const handleClear = useCallback(() => setRegimen([]), []);
+  const loadSample = useCallback(() => setRegimen([...sample]), [sample]);
+
+  // Atlas arc click toggles membership; ribbon click adds both endpoints.
+  const handleSelectDrug = useCallback(
+    (key: string) => setRegimen((r) => toggleInRegimen(r, key)),
+    [],
+  );
+  const handleSelectPair = useCallback(
+    (aKey: string, bKey: string) =>
+      setRegimen((r) => addToRegimen(addToRegimen(r, aKey), bKey)),
+    [],
+  );
+
+  const summary = useMemo(
+    () => summarizeRegimen(regimen, pairs),
+    [regimen, pairs],
+  );
+
+  // Drugs that participate in a signalled pair — chips mark these.
+  const signalKeys = useMemo(() => {
+    const s = new Set<string>();
+    for (const key of regimen) {
+      for (const other of regimen) {
+        if (other === key) continue;
+        const p = findPair(pairs, key, other);
+        if (p && p.reactions.some((r) => r.tier !== "none")) {
+          s.add(key);
+          break;
+        }
+      }
+    }
+    return s;
+  }, [regimen, pairs]);
+
+  const spotlightKeys = useMemo(() => new Set(regimen), [regimen]);
+
+  const count = regimen.length;
+  const isFull = count >= REGIMEN_MAX;
+
+  // The single-pair readout for exactly two drugs (the natural 2-drug case).
+  const twoDrugPair =
+    count === 2 ? findPair(pairs, regimen[0], regimen[1]) : null;
+
+  const featuredA = featured
+    ? index.get(featured.drugA)?.display ?? featured.drugA
+    : "";
+  const featuredB = featured
+    ? index.get(featured.drugB)?.display ?? featured.drugB
+    : "";
+
+  return (
+    <section
+      aria-label="Medication regimen explorer"
+      style={{ display: "grid", gap: "clamp(1.6rem, 1rem + 2.5vw, 3rem)" }}
+    >
+      <div className="regimen-stage">
+        {/* The tangle hero, spotlighting the regimen once ≥2 drugs are listed. */}
+        <div style={{ display: "grid", gap: "clamp(1rem, 0.6rem + 1.5vw, 1.8rem)" }}>
+          <ChordAtlas
+            drugs={drugs}
+            pairs={pairs}
+            drugA={null}
+            drugB={null}
+            onSelectPair={handleSelectPair}
+            onSelectDrug={handleSelectDrug}
+            spotlightKeys={spotlightKeys}
+          />
+          {count >= 2 && (
+            <p
+              role="status"
+              className="readout"
+              style={{
+                fontSize: "var(--text-caption)",
+                color: "var(--ink-faint)",
+                textAlign: "center",
+                margin: 0,
+                letterSpacing: "0.04em",
+                maxWidth: "44ch",
+                marginInline: "auto",
+                lineHeight: 1.5,
+              }}
+            >
+              Your {formatCount(count)} medications spotlit in the atlas ·{" "}
+              {summary.signalledPairs > 0
+                ? `${formatCount(summary.signalledPairs)} of ${formatCount(summary.pairCount)} pairs carry a signal`
+                : "no signalled threads among them"}
+            </p>
+          )}
+        </div>
+
+        {/* Controls: the growing med-list + the reading key. */}
+        <div style={{ display: "grid", gap: "1.4rem", alignContent: "start" }}>
+          <MedicationInput
+            drugs={drugs}
+            selected={regimen}
+            onAdd={handleAdd}
+            disabled={isFull}
+          />
+          <MedicationChips
+            regimen={regimen}
+            index={index}
+            onRemove={handleRemove}
+            onClear={handleClear}
+            signalKeys={signalKeys}
+          />
+          <AtlasLegend
+            drugCount={drugs.length}
+            signalledPairCount={
+              pairs.filter((p) => p.reactions.some((r) => r.tier !== "none"))
+                .length
+            }
+            flaggedPairCount={
+              pairs.filter((p) =>
+                p.reactions.some((r) => r.tier === "interactionPattern"),
+              ).length
+            }
+          />
+        </div>
+      </div>
+
+      {/* The readout region adapts to the regimen size. */}
+      {count === 0 && (
+        <EmptyRegimenPrompt
+          onLoadSample={loadSample}
+          sampleSize={sample.length}
+          featuredA={featuredA}
+          featuredB={featuredB}
+          featured={featured}
+          index={index}
+        />
+      )}
+
+      {count === 1 && <OneDrugPrompt display={index.get(regimen[0])?.display ?? regimen[0]} />}
+
+      {count === 2 && (
+        <div style={{ borderTop: "1px solid var(--line)", paddingTop: "0.4rem" }}>
+          {twoDrugPair ? (
+            <SignalReadout
+              key={`${twoDrugPair.drugA}|${twoDrugPair.drugB}`}
+              pair={twoDrugPair}
+              index={index}
+            />
+          ) : (
+            <p
+              role="status"
+              style={{
+                fontSize: "var(--text-base)",
+                color: "var(--ink-soft)",
+                margin: "1.4rem 0 0",
+              }}
+            >
+              No precomputed signal for that pair in this demo bundle. Remove one
+              and try another medication.
+            </p>
+          )}
+        </div>
+      )}
+
+      {count >= 3 && (
+        <div style={{ borderTop: "1px solid var(--line)", paddingTop: "clamp(1.4rem, 1rem + 2vw, 2.4rem)" }}>
+          <WatchList regimen={regimen} pairs={pairs} index={index} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+/*
+ * Empty regimen: a clear prompt + a "try a sample elderly regimen" button, with
+ * a live featured pair underneath so the instrument is never a blank slate.
+ */
+function EmptyRegimenPrompt({
+  onLoadSample,
+  sampleSize,
+  featuredA,
+  featuredB,
+  featured,
+  index,
+}: {
+  onLoadSample: () => void;
+  sampleSize: number;
+  featuredA: string;
+  featuredB: string;
+  featured: PairSignal | null;
+  index: Map<string, DrugMeta>;
+}) {
+  return (
+    <div
+      style={{
+        borderTop: "1px solid var(--line)",
+        paddingTop: "clamp(1.5rem, 1rem + 2vw, 2.5rem)",
+        display: "grid",
+        gap: "clamp(1.4rem, 1rem + 2vw, 2.4rem)",
+      }}
+    >
+      <div style={{ display: "grid", gap: "1rem", maxWidth: "56ch" }}>
+        <p
+          className="display"
+          style={{ fontSize: "var(--text-h3)", color: "var(--ink)", margin: 0 }}
+        >
+          Build your medication list.
+        </p>
+        <p
+          style={{
+            fontSize: "var(--text-base)",
+            color: "var(--ink-soft)",
+            margin: 0,
+          }}
+        >
+          Add the medications you take, one at a time. MedTangle scans every pair
+          within your list and ranks which ones get co-reported with serious
+          reactions in the FDA&rsquo;s public data — worst first, as screening
+          signals to raise with a pharmacist, never a measure of risk.
+        </p>
+        <div
+          style={{
+            display: "flex",
+            gap: "0.8rem",
+            flexWrap: "wrap",
+            alignItems: "center",
+          }}
+        >
+          <button
+            type="button"
+            onClick={onLoadSample}
+            className="readout"
+            style={{
+              fontSize: "var(--text-small)",
+              fontWeight: 700,
+              letterSpacing: "0.02em",
+              color: "var(--ground-raised)",
+              background: "var(--ink)",
+              border: "1px solid var(--ink)",
+              borderRadius: "999px",
+              padding: "0.6rem 1.1rem",
+              cursor: "pointer",
+            }}
+          >
+            Try a sample elderly regimen
+          </button>
+          <span
+            style={{
+              fontSize: "var(--text-caption)",
+              color: "var(--ink-faint)",
+            }}
+          >
+            {formatCount(sampleSize)} common medications that light up
+          </span>
+        </div>
+      </div>
+
+      {featured && (
+        <div>
+          <p
+            className="readout"
+            style={{
+              fontSize: "var(--text-caption)",
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              color: "var(--ink-faint)",
+              margin: "0 0 0.4rem",
+            }}
+          >
+            Example reading · {featuredA} + {featuredB} · add medications above
+            to scan your own
+          </p>
+          <SignalReadout
+            key={`${featured.drugA}|${featured.drugB}`}
+            pair={featured}
+            index={index}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* One drug listed: a pair needs two. Calm, on-brand nudge. */
+function OneDrugPrompt({ display }: { display: string }) {
+  return (
+    <div
+      style={{
+        borderTop: "1px solid var(--line)",
+        paddingTop: "clamp(1.5rem, 1rem + 2vw, 2.5rem)",
+        display: "grid",
+        gap: "0.7rem",
+        maxWidth: "54ch",
+      }}
+    >
+      <p
+        className="display"
+        style={{ fontSize: "var(--text-h3)", color: "var(--ink)", margin: 0 }}
+      >
+        One medication so far.
+      </p>
+      <p
+        style={{
+          fontSize: "var(--text-base)",
+          color: "var(--ink-soft)",
+          margin: 0,
+        }}
+      >
+        A co-reporting signal is a property of a <em>pair</em>. Add at least one
+        more medication alongside{" "}
+        <span className="readout" style={{ fontWeight: 700 }}>
+          {display}
+        </span>{" "}
+        and MedTangle will scan the combination.
+      </p>
+    </div>
+  );
+}
