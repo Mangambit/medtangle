@@ -90,7 +90,19 @@ export function ChordAtlas({
   // readout + slots, so we simply render nothing here.
   if (arcs.length === 0 || ribbons.length === 0) return null;
 
-  function ribbonState(link: RibbonLink): "active" | "dim" | "rest" {
+  /*
+   * REST-STATE RULE (de-hairball): at rest — no regimen spotlight, no selection,
+   * nothing hovered — the ring draws ONLY the interaction-pattern ribbons (the
+   * ~114 violet threads). That is the meaningful, categorically-distinct
+   * structure; the ~90 co-reporting threads stay HIDDEN so the 3-second glance
+   * lands on the focal story, not an even mush. Hovering a drug arc reveals its
+   * FULL thread set (co-reporting included); the ≥2-drug regimen spotlight is
+   * unchanged. All ribbons stay in the DOM so the staged draw-in and the
+   * opacity transitions still play (hovered co-reporting threads fade in).
+   */
+  function ribbonState(
+    link: RibbonLink,
+  ): "active" | "dim" | "rest" | "hidden" {
     // Regimen spotlight wins: only threads whose BOTH ends are in the regimen
     // stay lit; a hovered regimen ribbon still reads as fully active.
     if (spotlightActive) {
@@ -101,7 +113,8 @@ export function ChordAtlas({
     if (hoverRibbon && link.id === hoverRibbon) return "active";
     if (activeKey) return ribbonTouches(link, activeKey) ? "active" : "dim";
     if (selectedId || hoverRibbon) return "dim";
-    return "rest";
+    // True rest: interaction-pattern threads read; co-reporting threads hide.
+    return link.hasFlag ? "rest" : "hidden";
   }
 
   const totalRibbons = ribbons.length;
@@ -141,7 +154,18 @@ export function ChordAtlas({
           {ribbons.map((link, i) => {
             const state = ribbonState(link);
             const opacity =
-              state === "active" ? 0.96 : state === "dim" ? 0.08 : 0.62;
+              state === "active"
+                ? 0.96
+                : state === "dim"
+                  ? 0.08
+                  : state === "hidden"
+                    ? 0
+                    : 0.62;
+            // Hidden (co-reporting at rest) threads are invisible AND inert, so
+            // the only rest-state hover/click targets are the violet threads
+            // that are actually drawn. Incident co-reporting threads still light
+            // up via the ARC hover (which flips them to "active").
+            const inert = state === "hidden";
             const dashLen = 2 * (size + ringRadius);
             // Each ribbon draws in slightly later for a staged reveal.
             const delay = `${120 + Math.round((i / totalRibbons) * 620)}ms`;
@@ -158,6 +182,7 @@ export function ChordAtlas({
                   {
                     "--ribbon-dash": `${dashLen}`,
                     animationDelay: delay,
+                    pointerEvents: inert ? "none" : undefined,
                   } as React.CSSProperties
                 }
                 onMouseEnter={() => setHoverRibbon(link.id)}
@@ -250,7 +275,11 @@ export function ChordAtlas({
       >
         {hoverRibbon
           ? ribbonCaption(ribbons, hoverRibbon)
-          : "Hover a drug to trace its signals · click a thread to read the pair"}
+          : spotlightActive
+            ? "Your regimen’s threads spotlit · hover a drug to trace its full signal set"
+            : activeKey
+              ? "Tracing every signal on this drug · click a thread to read the pair"
+              : `Showing ${formatCount(summary.flaggedPairCount)} interaction-pattern threads · hover a drug for all its signals`}
       </figcaption>
     </figure>
   );

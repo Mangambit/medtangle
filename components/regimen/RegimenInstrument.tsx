@@ -5,7 +5,7 @@ import type { DrugMeta, PairSignal } from "@/lib/schema";
 import { ChordAtlas } from "@/components/atlas/ChordAtlas";
 import { AtlasLegend } from "@/components/atlas/AtlasLegend";
 import { SignalReadout } from "@/components/instrument/SignalReadout";
-import { indexDrugs, findPair, featuredPair } from "@/components/instrument/pairLogic";
+import { indexDrugs, findPair } from "@/components/instrument/pairLogic";
 import {
   SAMPLE_REGIMEN,
   REGIMEN_MAX,
@@ -15,10 +15,12 @@ import {
   summarizeRegimen,
 } from "@/lib/regimen";
 import { buildMedsQuery, regimenFromSearch } from "@/lib/regimen-url";
+import { topSignals } from "@/lib/top-signals";
 import { formatCount } from "@/lib/format";
 import { MedicationInput } from "./MedicationInput";
 import { MedicationChips } from "./MedicationChips";
 import { WatchList } from "./WatchList";
+import { TopSignalsHero } from "./TopSignalsHero";
 import { CopyLink } from "./CopyLink";
 
 type Props = {
@@ -46,7 +48,17 @@ type Props = {
  */
 export function RegimenInstrument({ drugs, pairs }: Props) {
   const index = useMemo(() => indexDrugs(drugs), [drugs]);
-  const featured = useMemo(() => featuredPair(pairs), [pairs]);
+
+  // The empty-landing payload: the strongest interaction-pattern pairs across
+  // the whole atlas, ranked. Pure derivation over the static bundle.
+  const topRows = useMemo(() => topSignals(pairs), [pairs]);
+  const flaggedPairCount = useMemo(
+    () =>
+      pairs.filter((p) =>
+        p.reactions.some((r) => r.tier === "interactionPattern"),
+      ).length,
+    [pairs],
+  );
 
   // Only sample keys that actually exist in the bundle (future-proof).
   const validDrugKeys = useMemo(
@@ -151,13 +163,6 @@ export function RegimenInstrument({ drugs, pairs }: Props) {
   const twoDrugPair =
     count === 2 ? findPair(pairs, regimen[0], regimen[1]) : null;
 
-  const featuredA = featured
-    ? index.get(featured.drugA)?.display ?? featured.drugA
-    : "";
-  const featuredB = featured
-    ? index.get(featured.drugB)?.display ?? featured.drugB
-    : "";
-
   return (
     <section
       aria-label="Medication regimen explorer"
@@ -254,10 +259,11 @@ export function RegimenInstrument({ drugs, pairs }: Props) {
         <EmptyRegimenPrompt
           onLoadSample={loadSample}
           sampleSize={sample.length}
-          featuredA={featuredA}
-          featuredB={featuredB}
-          featured={featured}
+          topRows={topRows}
+          flaggedPairCount={flaggedPairCount}
+          drugCount={drugs.length}
           index={index}
+          onSelectPair={handleSelectPair}
         />
       )}
 
@@ -297,23 +303,28 @@ export function RegimenInstrument({ drugs, pairs }: Props) {
 }
 
 /*
- * Empty regimen: a clear prompt + a "try a sample elderly regimen" button, with
- * a live featured pair underneath so the instrument is never a blank slate.
+ * Empty regimen (the landing state): lead with the ranked TOP-SIGNALS HERO — the
+ * strongest interaction-pattern pairs across the whole atlas, clickable straight
+ * into the readout — so the first three seconds land on a striking payload, not
+ * a blank prompt. Keep the "try a sample elderly regimen" button underneath as
+ * the one-click way to see the full multi-drug watch-list.
  */
 function EmptyRegimenPrompt({
   onLoadSample,
   sampleSize,
-  featuredA,
-  featuredB,
-  featured,
+  topRows,
+  flaggedPairCount,
+  drugCount,
   index,
+  onSelectPair,
 }: {
   onLoadSample: () => void;
   sampleSize: number;
-  featuredA: string;
-  featuredB: string;
-  featured: PairSignal | null;
+  topRows: ReturnType<typeof topSignals>;
+  flaggedPairCount: number;
+  drugCount: number;
   index: Map<string, DrugMeta>;
+  onSelectPair: (aKey: string, bKey: string) => void;
 }) {
   return (
     <div
@@ -324,84 +335,50 @@ function EmptyRegimenPrompt({
         gap: "clamp(1.4rem, 1rem + 2vw, 2.4rem)",
       }}
     >
-      <div style={{ display: "grid", gap: "1rem", maxWidth: "56ch" }}>
-        <p
-          className="display"
-          style={{ fontSize: "var(--text-h3)", color: "var(--ink)", margin: 0 }}
-        >
-          Build your medication list.
-        </p>
-        <p
-          style={{
-            fontSize: "var(--text-base)",
-            color: "var(--ink-soft)",
-            margin: 0,
-          }}
-        >
-          Add the medications you take, one at a time. MedTangle scans every pair
-          within your list and ranks which ones get co-reported with serious
-          reactions in the FDA&rsquo;s public data — worst first, as screening
-          signals to raise with a pharmacist, never a measure of risk.
-        </p>
-        <div
-          style={{
-            display: "flex",
-            gap: "0.8rem",
-            flexWrap: "wrap",
-            alignItems: "center",
-          }}
-        >
-          <button
-            type="button"
-            onClick={onLoadSample}
-            className="readout"
-            style={{
-              fontSize: "var(--text-small)",
-              fontWeight: 700,
-              letterSpacing: "0.02em",
-              color: "var(--ground-raised)",
-              background: "var(--ink)",
-              border: "1px solid var(--ink)",
-              borderRadius: "999px",
-              padding: "0.6rem 1.1rem",
-              cursor: "pointer",
-            }}
-          >
-            Try a sample elderly regimen
-          </button>
-          <span
-            style={{
-              fontSize: "var(--text-caption)",
-              color: "var(--ink-faint)",
-            }}
-          >
-            {formatCount(sampleSize)} common medications that light up
-          </span>
-        </div>
-      </div>
+      <TopSignalsHero
+        rows={topRows}
+        index={index}
+        flaggedPairCount={flaggedPairCount}
+        drugCount={drugCount}
+        onSelectPair={onSelectPair}
+      />
 
-      {featured && (
-        <div>
-          <p
-            className="readout"
-            style={{
-              fontSize: "var(--text-caption)",
-              letterSpacing: "0.1em",
-              textTransform: "uppercase",
-              color: "var(--ink-faint)",
-              margin: "0 0 0.4rem",
-            }}
-          >
-            Example reading · {featuredA} + {featuredB} · add medications above
-            to scan your own
-          </p>
-          <SignalReadout
-            key={`${featured.drugA}|${featured.drugB}`}
-            pair={featured}
-            index={index}
-          />
-        </div>
-      )}
+      <div
+        style={{
+          display: "flex",
+          gap: "0.8rem",
+          flexWrap: "wrap",
+          alignItems: "center",
+        }}
+      >
+        <button
+          type="button"
+          onClick={onLoadSample}
+          className="readout"
+          style={{
+            fontSize: "var(--text-small)",
+            fontWeight: 700,
+            letterSpacing: "0.02em",
+            color: "var(--ground-raised)",
+            background: "var(--ink)",
+            border: "1px solid var(--ink)",
+            borderRadius: "999px",
+            padding: "0.6rem 1.1rem",
+            cursor: "pointer",
+          }}
+        >
+          Try a sample elderly regimen
+        </button>
+        <span
+          style={{
+            fontSize: "var(--text-caption)",
+            color: "var(--ink-faint)",
+          }}
+        >
+          {formatCount(sampleSize)} common medications that light up the whole
+          watch-list
+        </span>
+      </div>
     </div>
   );
 }

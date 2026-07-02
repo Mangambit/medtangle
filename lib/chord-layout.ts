@@ -158,17 +158,82 @@ function pairSignalCount(pair: PairSignal): number {
 }
 
 /**
+ * Therapeutic-class clustering order for the ring. Adjacent CLASSES share an
+ * interaction theme, so a strong pair's ribbon stays SHORT and the picture reads
+ * as clusters instead of an even crisscross: the bleeding group (anticoagulants
+ * / antiplatelets / NSAIDs) flows into the CYP-inhibitor antimicrobials that
+ * potentiate warfarin & statins, then the statin/lipid group, then the
+ * cardiac / QT / electrolyte group, then the serotonergic CNS group, then the
+ * metabolic outliers. Purely a DISPLAY order — no data, stat, or threshold
+ * changes. Any generic not listed keeps its original relative position and is
+ * appended after the known ones, so this stays correct as the drug set grows.
+ */
+const CLASS_ORDER: readonly string[] = [
+  // Anticoagulants / antiplatelets (bleeding cluster)
+  "warfarin",
+  "apixaban",
+  "aspirin",
+  "clopidogrel",
+  // NSAIDs (bleeding-adjacent)
+  "ibuprofen",
+  "naproxen",
+  // CYP inhibitors / antimicrobials (potentiate warfarin + statins)
+  "clarithromycin",
+  "fluconazole",
+  "trimethoprim",
+  // Statins / lipid (rhabdomyolysis cluster)
+  "simvastatin",
+  "atorvastatin",
+  "gemfibrozil",
+  // Cardiac / QT + electrolyte
+  "amiodarone",
+  "digoxin",
+  "ondansetron",
+  "spironolactone",
+  "lisinopril",
+  // Serotonergic / CNS
+  "sertraline",
+  "linezolid",
+  "tramadol",
+  // Metabolic / antimetabolite outliers
+  "metformin",
+  "methotrexate",
+] as const;
+
+/**
+ * Reorder drugs into therapeutic-class clusters for the ring (see CLASS_ORDER).
+ * Stable and total: known generics take their class position; any unknown
+ * generic keeps its incoming relative order and is appended after the known
+ * ones. Pure — returns a new array, never mutates the input.
+ */
+export function orderDrugsByClass<T extends { generic: string }>(
+  drugs: T[],
+): T[] {
+  const rank = new Map(CLASS_ORDER.map((g, i) => [g, i]));
+  const known: T[] = [];
+  const unknown: T[] = [];
+  for (const d of drugs) {
+    (rank.has(d.generic) ? known : unknown).push(d);
+  }
+  known.sort((a, b) => rank.get(a.generic)! - rank.get(b.generic)!);
+  return [...known, ...unknown];
+}
+
+/**
  * Build the full atlas layout from the drug list + pair signals.
  *
- * `order` is the generic-key order to place around the ring (callers pass the
- * bundle's drugs[] order, or a clustered order). Only pairs with at least one
- * signal produce a ribbon. Everything is derived — no pair or value is baked in.
+ * Drugs are placed around the ring in THERAPEUTIC-CLASS order (see
+ * orderDrugsByClass / CLASS_ORDER) so related drugs sit adjacent and strong
+ * ribbons cluster; this is display-only and does not touch any data. Only pairs
+ * with at least one signal produce a ribbon. Everything else is derived — no
+ * pair or value is baked in.
  */
 export function buildChordLayout(
-  drugs: { generic: string; display: string }[],
+  drugsInput: { generic: string; display: string }[],
   pairs: PairSignal[],
   size = 720,
 ): ChordLayout {
+  const drugs = orderDrugsByClass(drugsInput);
   const cx = size / 2;
   const cy = size / 2;
   const ringRadius = round2(size * 0.375);
