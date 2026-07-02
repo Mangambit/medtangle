@@ -143,7 +143,7 @@ export function ChordAtlas({
                 onMouseLeave={() => setHoverRibbon(null)}
                 onClick={() => onSelectPair(link.aKey, link.bKey)}
               >
-                <title>{`${link.aDisplay} + ${link.bDisplay} — ${tierLabel(link.tier)}, peak omega 0.025 ${formatOmega(link.maxOmega025)}, ${formatCount(link.signalCount)} reactions above threshold`}</title>
+                <title>{`${link.aDisplay} + ${link.bDisplay} — ${tierLabel(link.tier)}, peak omega 0.025 ${formatOmega(link.maxOmega025)}, ${pluralize(link.signalCount, "reaction")} above threshold`}</title>
               </path>
             );
           })}
@@ -174,7 +174,7 @@ export function ChordAtlas({
                   onMouseLeave={() => setHoverKey(null)}
                   onClick={() => onSelectDrug(arc.key)}
                 >
-                  <title>{`${arc.display} — ${formatCount(arc.signalDegree)} signalled pairs${arc.hasFlag ? ", carries an interaction pattern" : ""}. Click to add to the selection.`}</title>
+                  <title>{`${arc.display} — ${pluralize(arc.signalDegree, "signalled pair")}${arc.hasFlag ? ", carries an interaction pattern" : ""}. Click to add to the selection.`}</title>
                 </path>
                 <text
                   className="readout atlas-arc-label"
@@ -235,6 +235,16 @@ function ribbonCaption(ribbons: RibbonLink[], id: string): string {
     `${link.aDisplay} + ${link.bDisplay} · ${tierLabel(link.tier)} · ` +
     `peak omega 0.025 ${formatOmega(link.maxOmega025)}`
   );
+}
+
+/**
+ * "N noun" with correct singular/plural — "1 reaction", "13 reactions".
+ * Adds a plain "s" unless an explicit plural form is given (keeps the shared
+ * formatCount for the number itself, so counts stay comma-grouped).
+ */
+function pluralize(count: number, singular: string, plural?: string): string {
+  const noun = count === 1 ? singular : (plural ?? `${singular}s`);
+  return `${formatCount(count)} ${noun}`;
 }
 
 /** Font size scales down as the ring gets crowded (12 -> ~50 drugs). */
