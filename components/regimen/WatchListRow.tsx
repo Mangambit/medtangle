@@ -2,10 +2,11 @@
 
 import type { DrugMeta } from "@/lib/schema";
 import type { RegimenPair } from "@/lib/regimen";
-import { formatOmega } from "@/lib/format";
+import { formatOmega, formatCount } from "@/lib/format";
 import { signalColor, signalBand } from "@/lib/signal-color";
 import { TierBadge } from "@/components/instrument/TierBadge";
 import { SignalReadout } from "@/components/instrument/SignalReadout";
+import { signalReactions, isLowSample } from "@/components/instrument/pairLogic";
 
 type Props = {
   row: RegimenPair;
@@ -45,6 +46,14 @@ export function WatchListRow({ row, index, rank, open, onToggle }: Props) {
   const regionId = `watch-${row.id.replace(/[^a-z0-9]/gi, "-")}`;
   const canExpand = hasSignal && row.pair !== null;
 
+  // Co-report count (nABR) backing the peak signal, surfaced compactly so a
+  // scanning reader sees the evidence base beside the strength. signalReactions
+  // sorts by omega025 desc, so [0] is the reaction the peak omega025 reflects.
+  const topReactionSignal =
+    hasSignal && row.pair ? (signalReactions(row.pair)[0] ?? null) : null;
+  const topNABR = topReactionSignal ? topReactionSignal.nABR : null;
+  const topLowSample = topNABR !== null && isLowSample(topNABR);
+
   const tier =
     row.klass === "interactionPattern"
       ? "interactionPattern"
@@ -69,7 +78,7 @@ export function WatchListRow({ row, index, rank, open, onToggle }: Props) {
         aria-label={
           `${aDisplay} and ${bDisplay}: ` +
           (hasSignal
-            ? `${tierText(tier)}, peak omega 0.025 ${formatOmega(row.maxOmega025)}, ${bandWord}${canExpand ? " — expand for the full readout" : ""}`
+            ? `${tierText(tier)}, peak omega 0.025 ${formatOmega(row.maxOmega025)}, ${bandWord}${topNABR !== null ? `, from ${formatCount(topNABR)} co-reports${topLowSample ? " (small sample)" : ""}` : ""}${canExpand ? " — expand for the full readout" : ""}`
             : row.klass === "quiet"
               ? "no co-reporting signal above threshold"
               : "no precomputed signal in this demo bundle")
@@ -108,6 +117,21 @@ export function WatchListRow({ row, index, rank, open, onToggle }: Props) {
               : row.klass === "quiet"
                 ? "No reaction above threshold"
                 : "Not in this demo bundle"}
+            {topNABR !== null && (
+              <span
+                className="readout"
+                style={{
+                  marginLeft: "0.5rem",
+                  fontVariantNumeric: "tabular-nums",
+                  color: topLowSample ? "var(--ink-faint)" : "var(--ink-soft)",
+                }}
+              >
+                n={formatCount(topNABR)}
+                {topLowSample && (
+                  <span style={{ color: "var(--ink-faint)" }}> · small</span>
+                )}
+              </span>
+            )}
           </span>
         </span>
 

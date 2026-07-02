@@ -151,6 +151,7 @@ export function SignalReadout({ pair, index }: Props) {
           <SignalGauge
             value={pair.maxOmega025}
             label={topSignal ? topSignal.reaction : ""}
+            nAB={pair.nAB}
           />
         </div>
       </div>

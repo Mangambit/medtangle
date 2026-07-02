@@ -16,6 +16,22 @@ import type {
 /** A drug identity key: the lowercase generic used to match pair.drugA/drugB. */
 export type DrugKey = string;
 
+/**
+ * Per-reaction co-report count (nABR) at or below which a signal is annotated
+ * as resting on a small evidence base. Omega_0.025 already PENALISES small
+ * counts (it is a Bayesian-shrinkage lower bound), so this changes nothing
+ * about the statistic or the tier — it only makes the thin evidence VISIBLE so
+ * a reader weighs the estimate honestly. Chosen at 20: in the shipped bundle
+ * roughly the lowest fifth of signalled reactions fall below it, which is the
+ * band where the shrinkage penalty is doing the most work.
+ */
+export const LOW_SAMPLE_NABR = 20;
+
+/** True when a reaction's co-report count is small enough to flag as thin evidence. */
+export function isLowSample(nABR: number): boolean {
+  return nABR < LOW_SAMPLE_NABR;
+}
+
 /** Build a generic -> DrugMeta lookup for display resolution. */
 export function indexDrugs(drugs: DrugMeta[]): Map<DrugKey, DrugMeta> {
   return new Map(drugs.map((d) => [d.generic, d]));

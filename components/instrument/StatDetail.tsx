@@ -1,6 +1,7 @@
 import type { ReactionSignal } from "@/lib/schema";
 import { formatOmega, formatCount, formatRatio } from "@/lib/format";
 import { VerifyLink } from "./VerifyLink";
+import { isLowSample } from "./pairLogic";
 
 type Props = {
   signal: ReactionSignal;
@@ -24,6 +25,7 @@ type Props = {
  */
 export function StatDetail({ signal, drugA, drugB }: Props) {
   const isFlag = signal.tier === "interactionPattern";
+  const lowSample = isLowSample(signal.nABR);
   const excess = signal.interactionExcess;
   const excessStr = `${excess >= 0 ? "+" : "−"}${Math.abs(excess).toFixed(3)}`;
 
@@ -53,7 +55,11 @@ export function StatDetail({ signal, drugA, drugB }: Props) {
         <Metric
           term="co-reports (nABR)"
           value={formatCount(signal.nABR)}
-          hint="reports with both drugs + this reaction"
+          hint={
+            lowSample
+              ? "reports with both drugs + this reaction — a small sample; omega 0.025 already shrinks for it"
+              : "reports with both drugs + this reaction"
+          }
           footer={
             <VerifyLink
               drugA={drugA}

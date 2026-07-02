@@ -3,6 +3,7 @@ import { signalPosition, signalColor, signalBand } from "@/lib/signal-color";
 import { formatOmega, formatCount, formatReaction } from "@/lib/format";
 import { TierBadge } from "./TierBadge";
 import { StatDetail } from "./StatDetail";
+import { isLowSample, LOW_SAMPLE_NABR } from "./pairLogic";
 
 type Props = {
   signal: ReactionSignal;
@@ -28,6 +29,7 @@ export function SignalBar({ signal, index, drugA, drugB }: Props) {
   const color = signalColor(signal.omega025);
   const band = signalBand(signal.omega025);
   const isFlag = signal.tier === "interactionPattern";
+  const lowSample = isLowSample(signal.nABR);
   const widthPct = Math.max(4, pos * 100); // floor so tiny signals stay visible
   const delay = `${Math.min(index, 8) * 55}ms`;
 
@@ -43,7 +45,7 @@ export function SignalBar({ signal, index, drugA, drugB }: Props) {
       <details className="signal-bar-details">
         <summary
           className="signal-bar-summary"
-          aria-label={`${formatReaction(signal.reaction)}: omega 0.025 ${formatOmega(signal.omega025)}, ${band} — expand for the statistics behind the tier`}
+          aria-label={`${formatReaction(signal.reaction)}: omega 0.025 ${formatOmega(signal.omega025)}, ${band}, from ${formatCount(signal.nABR)} co-reports${lowSample ? " (small sample)" : ""} — expand for the statistics behind the tier`}
         >
       <div
         style={{
@@ -130,6 +132,21 @@ export function SignalBar({ signal, index, drugA, drugB }: Props) {
         }}
       >
         <span>{formatCount(signal.nABR)} co-reports</span>
+        {lowSample && (
+          <span
+            title={`Fewer than ${LOW_SAMPLE_NABR} co-reports — the omega 0.025 lower bound already shrinks toward the noise floor to account for this`}
+            style={{
+              textTransform: "uppercase",
+              letterSpacing: "0.06em",
+              color: "var(--ink-faint)",
+              border: "1px solid var(--line-strong)",
+              borderRadius: "2px",
+              padding: "0.05rem 0.35rem",
+            }}
+          >
+            small sample
+          </span>
+        )}
         {isFlag && (
           <span style={{ color: "var(--flag-ink)" }}>
             excess beyond each drug alone

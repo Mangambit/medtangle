@@ -5,13 +5,19 @@ import {
   SCALE_MIN,
   SCALE_MAX,
 } from "@/lib/signal-color";
-import { formatOmega } from "@/lib/format";
+import { formatOmega, formatCount } from "@/lib/format";
 
 type Props = {
   /** maxOmega025 for the selected pair — the gauge's headline value. */
   value: number;
   /** Reaction term backing the max value, for the caption. */
   label: string;
+  /**
+   * Total co-reports for the pair (nAB — reports naming both drugs). Shown in
+   * mono directly beneath the peak value so the strength number is always read
+   * alongside the size of the evidence base it rests on.
+   */
+  nAB: number;
 };
 
 /*
@@ -24,7 +30,7 @@ type Props = {
 const START_ANGLE = -90; // left end of the 180deg sweep
 const SWEEP = 180;
 
-export function SignalGauge({ value, label }: Props) {
+export function SignalGauge({ value, label, nAB }: Props) {
   const pos = signalPosition(value);
   const color = signalColor(value);
   const band = signalBand(value);
@@ -62,7 +68,7 @@ export function SignalGauge({ value, label }: Props) {
         width="100%"
         style={{ maxWidth: "320px", overflow: "visible" }}
         role="img"
-        aria-label={`Peak signal for this pair: omega 0.025 lower bound ${formatOmega(value)}, ${band}, on a scale from ${SCALE_MIN} to ${SCALE_MAX}`}
+        aria-label={`Peak signal for this pair: omega 0.025 lower bound ${formatOmega(value)}, ${band}, on a scale from ${SCALE_MIN} to ${SCALE_MAX}, based on ${formatCount(nAB)} co-reports of both drugs`}
       >
         {/* Base arc (the noise-to-signal track). */}
         <path
@@ -146,6 +152,17 @@ export function SignalGauge({ value, label }: Props) {
           }}
         >
           peak signal · {band}
+        </div>
+        <div
+          className="readout"
+          style={{
+            fontSize: "var(--text-caption)",
+            color: "var(--ink-faint)",
+            marginTop: "0.2rem",
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          based on {formatCount(nAB)} co-reports
         </div>
         <div
           className="readout"

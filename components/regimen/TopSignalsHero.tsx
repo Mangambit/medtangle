@@ -5,6 +5,7 @@ import type { TopSignal } from "@/lib/top-signals";
 import { formatCount, formatOmega, formatReaction } from "@/lib/format";
 import { signalColor, signalBand, signalPosition } from "@/lib/signal-color";
 import { TierBadge } from "@/components/instrument/TierBadge";
+import { signalReactions, isLowSample } from "@/components/instrument/pairLogic";
 
 type Props = {
   /** Ranked rows across the whole atlas (already sliced to the top N). */
@@ -140,6 +141,12 @@ function TopSignalRow({
       ? "interaction-pattern signal"
       : "co-reporting signal";
 
+  // Co-report count (nABR) behind the peak signal — surfaced compactly beside
+  // the reaction so the strength number always carries its evidence base.
+  const topReactionSignal = signalReactions(row.pair)[0] ?? null;
+  const topNABR = topReactionSignal ? topReactionSignal.nABR : null;
+  const topLowSample = topNABR !== null && isLowSample(topNABR);
+
   return (
     <li style={{ listStyle: "none", borderBottom: "1px solid var(--line)" }}>
       <button
@@ -149,6 +156,9 @@ function TopSignalRow({
         aria-label={
           `${aDisplay} and ${bDisplay}: ${tierWord}, ` +
           `peak omega 0.025 ${formatOmega(row.maxOmega025)}, ${band}` +
+          (topNABR !== null
+            ? `, from ${formatCount(topNABR)} co-reports${topLowSample ? " (small sample)" : ""}`
+            : "") +
           ` — load this pair`
         }
       >
@@ -181,6 +191,21 @@ function TopSignalRow({
 
           <span className="watch-row-reaction">
             {row.topReaction ? formatReaction(row.topReaction) : "Signal above threshold"}
+            {topNABR !== null && (
+              <span
+                className="readout"
+                style={{
+                  marginLeft: "0.5rem",
+                  fontVariantNumeric: "tabular-nums",
+                  color: topLowSample ? "var(--ink-faint)" : "var(--ink-soft)",
+                }}
+              >
+                n={formatCount(topNABR)}
+                {topLowSample && (
+                  <span style={{ color: "var(--ink-faint)" }}> · small</span>
+                )}
+              </span>
+            )}
           </span>
         </span>
 
