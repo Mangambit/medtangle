@@ -1,8 +1,13 @@
 import type { ReactionSignal } from "@/lib/schema";
 import { formatOmega, formatCount, formatRatio } from "@/lib/format";
+import { VerifyLink } from "./VerifyLink";
 
 type Props = {
   signal: ReactionSignal;
+  /** Generic key of drug A on this pair — used to build the openFDA verify link. */
+  drugA: string;
+  /** Generic key of drug B on this pair. */
+  drugB: string;
 };
 
 /*
@@ -17,7 +22,7 @@ type Props = {
  * Small and elegant, never a data dump; the honest framing (co-reporting vs
  * interaction-pattern) is preserved verbatim.
  */
-export function StatDetail({ signal }: Props) {
+export function StatDetail({ signal, drugA, drugB }: Props) {
   const isFlag = signal.tier === "interactionPattern";
   const excess = signal.interactionExcess;
   const excessStr = `${excess >= 0 ? "+" : "−"}${Math.abs(excess).toFixed(3)}`;
@@ -49,6 +54,14 @@ export function StatDetail({ signal }: Props) {
           term="co-reports (nABR)"
           value={formatCount(signal.nABR)}
           hint="reports with both drugs + this reaction"
+          footer={
+            <VerifyLink
+              drugA={drugA}
+              drugB={drugB}
+              reaction={signal.reaction}
+              count={formatCount(signal.nABR)}
+            />
+          }
         />
         <Metric
           term="PRR"
@@ -93,10 +106,13 @@ function Metric({
   term,
   value,
   hint,
+  footer,
 }: {
   term: string;
   value: string;
   hint: string;
+  /** Optional trailing slot (e.g. a "verify on openFDA" link under the count). */
+  footer?: React.ReactNode;
 }) {
   return (
     <div style={{ display: "grid", gap: "0.1rem", minWidth: 0 }}>
@@ -131,6 +147,7 @@ function Metric({
       >
         {hint}
       </dd>
+      {footer && <dd style={{ margin: "0.15rem 0 0" }}>{footer}</dd>}
     </div>
   );
 }

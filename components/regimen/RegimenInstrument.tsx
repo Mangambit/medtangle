@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DrugMeta, PairSignal } from "@/lib/schema";
 import { ChordAtlas } from "@/components/atlas/ChordAtlas";
 import { AtlasLegend } from "@/components/atlas/AtlasLegend";
@@ -14,10 +14,12 @@ import {
   toggleInRegimen,
   summarizeRegimen,
 } from "@/lib/regimen";
+import { buildMedsQuery, regimenFromSearch } from "@/lib/regimen-url";
 import { formatCount } from "@/lib/format";
 import { MedicationInput } from "./MedicationInput";
 import { MedicationChips } from "./MedicationChips";
 import { WatchList } from "./WatchList";
+import { CopyLink } from "./CopyLink";
 
 type Props = {
   drugs: DrugMeta[];
@@ -57,6 +59,45 @@ export function RegimenInstrument({ drugs, pairs }: Props) {
   );
 
   const [regimen, setRegimen] = useState<string[]>([]);
+
+  /*
+   * URL <-> regimen sync (the shareable / deep-link surface).
+   *
+   * Read once on mount from window.location so app/page.tsx stays a static
+   * server component (no useSearchParams, so no Suspense bailout). We then write
+   * regimen changes back with history.replaceState — a shallow update that the
+   * Next router integrates with, so it never triggers a navigation/reload.
+   *
+   * `hydrated` gates the write-back effect: without it the first render (empty
+   * regimen, pre-hydration) would replaceState an empty URL and clobber an
+   * incoming ?meds= before we ever read it.
+   */
+  const hydrated = useRef(false);
+
+  useEffect(() => {
+    const fromUrl = regimenFromSearch(
+      window.location.search,
+      validDrugKeys,
+      REGIMEN_MAX,
+    );
+    if (fromUrl.length > 0) setRegimen(fromUrl);
+    hydrated.current = true;
+    // validDrugKeys is derived from the static bundle prop — stable for the
+    // component's life; intentionally a mount-only effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated.current) return;
+    const query = buildMedsQuery(regimen);
+    const next = `${window.location.pathname}${query}${window.location.hash}`;
+    // Only touch history when the query actually changed, so we don't spam the
+    // history entry on unrelated re-renders.
+    const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (next !== current) {
+      window.history.replaceState(null, "", next);
+    }
+  }, [regimen]);
 
   const handleAdd = useCallback(
     (key: string) => setRegimen((r) => addToRegimen(r, key)),
@@ -172,6 +213,27 @@ export function RegimenInstrument({ drugs, pairs }: Props) {
             onClear={handleClear}
             signalKeys={signalKeys}
           />
+          {count >= 1 && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.7rem",
+                flexWrap: "wrap",
+              }}
+            >
+              <CopyLink />
+              <span
+                style={{
+                  fontSize: "var(--text-caption)",
+                  color: "var(--ink-faint)",
+                  lineHeight: 1.4,
+                }}
+              >
+                Shareable link to this regimen
+              </span>
+            </div>
+          )}
           <AtlasLegend
             drugCount={drugs.length}
             signalledPairCount={

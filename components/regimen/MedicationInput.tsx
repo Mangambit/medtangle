@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useRef, useState } from "react";
 import type { DrugMeta } from "@/lib/schema";
+import { formatCount } from "@/lib/format";
 
 type Props = {
   drugs: DrugMeta[];
@@ -48,6 +49,26 @@ export function MedicationInput({
       );
   }, [drugs, query, selected]);
 
+  // Does the raw query match ANY drug in the set, ignoring what's already
+  // added? Distinguishes "not in the demo set" (show the graceful message) from
+  // "you already added the only match" (stay quiet — nothing new to offer).
+  const trimmed = query.trim();
+  const matchesAnyInSet = useMemo(() => {
+    const q = trimmed.toLowerCase();
+    if (q === "") return true;
+    return drugs.some(
+      (d) =>
+        d.display.toLowerCase().includes(q) ||
+        d.generic.toLowerCase().includes(q),
+    );
+  }, [drugs, trimmed]);
+
+  // Show the calm "not in the 22-drug demo set" note only when the user has
+  // typed something that matches no drug at all — never for an empty field or
+  // an already-added match. Kills the silent empty dropdown.
+  const showNoMatch =
+    open && !disabled && trimmed !== "" && !matchesAnyInSet;
+
   function commit(drug: DrugMeta) {
     onAdd(drug.generic);
     setQuery("");
@@ -79,6 +100,9 @@ export function MedicationInput({
     ? "Regimen full — remove one to add another"
     : "Add a medication…";
 
+  const messageId = `${listId}-msg`;
+  const listOpen = open && !disabled && matches.length > 0;
+
   return (
     <div style={{ display: "grid", gap: "0.4rem", position: "relative" }}>
       <label
@@ -100,8 +124,8 @@ export function MedicationInput({
           ref={inputRef}
           type="text"
           role="combobox"
-          aria-expanded={open}
-          aria-controls={listId}
+          aria-expanded={listOpen}
+          aria-controls={listOpen ? listId : showNoMatch ? messageId : undefined}
           aria-autocomplete="list"
           aria-label="Add a medication to your list"
           autoComplete="off"
@@ -153,7 +177,7 @@ export function MedicationInput({
         </span>
       </div>
 
-      {open && !disabled && matches.length > 0 && (
+      {listOpen && (
         <ul
           id={listId}
           role="listbox"
@@ -203,6 +227,53 @@ export function MedicationInput({
             );
           })}
         </ul>
+      )}
+
+      {showNoMatch && (
+        <div
+          id={messageId}
+          role="status"
+          style={{
+            position: "absolute",
+            top: "100%",
+            left: 0,
+            right: 0,
+            zIndex: 20,
+            margin: "0.3rem 0 0",
+            padding: "0.85rem 0.9rem",
+            background: "var(--ground-raised)",
+            border: "1px solid var(--line-strong)",
+            borderRadius: "6px",
+            boxShadow: "0 12px 32px -12px oklch(30% 0.03 258 / 0.35)",
+            display: "grid",
+            gap: "0.35rem",
+          }}
+        >
+          <p
+            className="readout"
+            style={{
+              margin: 0,
+              fontSize: "var(--text-small)",
+              fontWeight: 700,
+              color: "var(--ink)",
+              overflowWrap: "anywhere",
+            }}
+          >
+            &ldquo;{trimmed}&rdquo; isn&rsquo;t in the {formatCount(drugs.length)}
+            -drug demo set.
+          </p>
+          <p
+            style={{
+              margin: 0,
+              fontSize: "var(--text-caption)",
+              color: "var(--ink-soft)",
+              lineHeight: 1.5,
+            }}
+          >
+            MedTangle&rsquo;s method scales to the full FDA drug list — this build
+            ships a curated slice.
+          </p>
+        </div>
       )}
     </div>
   );

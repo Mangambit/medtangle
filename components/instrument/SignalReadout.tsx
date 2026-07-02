@@ -5,6 +5,7 @@ import { SignalBar } from "./SignalBar";
 import { SignalGauge } from "./SignalGauge";
 import { ReadingLine } from "./ReadingLine";
 import { EmptyReadout } from "./EmptyReadout";
+import { VerifyLink } from "./VerifyLink";
 
 type Props = {
   pair: PairSignal;
@@ -127,6 +128,13 @@ export function SignalReadout({ pair, index }: Props) {
               <dd style={{ margin: 0, fontWeight: 700, color: "var(--ink)", fontSize: "var(--text-lead)" }}>
                 {formatCount(pair.nAB)}
               </dd>
+              <dd style={{ margin: "0.2rem 0 0" }}>
+                <VerifyLink
+                  drugA={pair.drugA}
+                  drugB={pair.drugB}
+                  count={formatCount(pair.nAB)}
+                />
+              </dd>
             </div>
             <div>
               <dt style={{ color: "var(--ink-faint)", fontSize: "var(--text-caption)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
@@ -163,7 +171,13 @@ export function SignalReadout({ pair, index }: Props) {
         </h3>
         <ul style={{ margin: 0, padding: 0, borderTop: "1px solid var(--line)" }}>
           {reactions.map((r, i) => (
-            <SignalBar key={r.reaction} signal={r} index={i} />
+            <SignalBar
+              key={r.reaction}
+              signal={r}
+              index={i}
+              drugA={pair.drugA}
+              drugB={pair.drugB}
+            />
           ))}
         </ul>
       </div>

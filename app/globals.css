@@ -254,6 +254,84 @@ body {
   }
 }
 
+/*
+ * "Verify on openFDA" link — the quiet "check the raw data yourself" affordance.
+ * Mono, small, a subtle dotted underline that firms to solid on hover/focus, and
+ * a superscript arrow marking the new-tab jump. Colour is never the sole cue:
+ * the arrow glyph + underline read as a link without relying on hue. Tap target
+ * stays finger-friendly on mobile via inline-flex + padding.
+ */
+.verify-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15em;
+  font-size: var(--text-caption);
+  letter-spacing: 0.02em;
+  color: var(--ink-faint);
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  padding: 0.15rem 0.1rem;
+  border-radius: 3px;
+  white-space: nowrap;
+  transition:
+    color var(--dur-fast) var(--ease-settle),
+    text-decoration-color var(--dur-fast) var(--ease-settle);
+}
+.verify-link:hover,
+.verify-link:focus-visible {
+  color: var(--ink-soft);
+  text-decoration-style: solid;
+}
+.verify-link-arrow {
+  font-size: 0.85em;
+  line-height: 1;
+  transition: transform var(--dur-fast) var(--ease-settle);
+}
+.verify-link:hover .verify-link-arrow,
+.verify-link:focus-visible .verify-link-arrow {
+  transform: translate(1px, -1px);
+}
+
+/*
+ * "Copy link" control — the shareable-URL affordance near the med list. A
+ * quiet hairline pill in the mono readout face; hover/focus firms the border
+ * and ink, the copied state adds a faint confirm wash but the label text
+ * ("Copied") carries the meaning so it never depends on colour. Sized as a
+ * comfortable tap target for mobile.
+ */
+.copy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  font-size: var(--text-caption);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  background: var(--ground-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-settle),
+    border-color var(--dur-fast) var(--ease-settle),
+    background var(--dur-fast) var(--ease-settle);
+}
+.copy-link:hover {
+  color: var(--ink);
+  border-color: var(--ink-faint);
+}
+.copy-link[data-state="copied"] {
+  color: var(--ink);
+  border-color: var(--sig-0);
+  background: color-mix(in oklch, var(--sig-0) 12%, var(--ground-raised));
+}
+.copy-link-glyph {
+  font-size: 0.95em;
+  line-height: 1;
+}
+
 /* Expandable per-reaction "why this tier" row. Native <details>, no JS. */
 .signal-bar-summary {
   list-style: none;

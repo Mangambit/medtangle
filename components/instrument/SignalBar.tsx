@@ -8,6 +8,10 @@ type Props = {
   signal: ReactionSignal;
   /** Reveal stagger index — later bars settle in slightly later. */
   index: number;
+  /** Generic key of drug A on this pair — used to build the openFDA verify link. */
+  drugA: string;
+  /** Generic key of drug B on this pair. */
+  drugB: string;
 };
 
 /*
@@ -19,7 +23,7 @@ type Props = {
  * transform-only) and the whole animation is gated by prefers-reduced-motion
  * in globals.css.
  */
-export function SignalBar({ signal, index }: Props) {
+export function SignalBar({ signal, index, drugA, drugB }: Props) {
   const pos = signalPosition(signal.omega025);
   const color = signalColor(signal.omega025);
   const band = signalBand(signal.omega025);
@@ -142,7 +146,7 @@ export function SignalBar({ signal, index }: Props) {
         </summary>
 
         <div style={{ padding: "0 0 0.85rem" }}>
-          <StatDetail signal={signal} />
+          <StatDetail signal={signal} drugA={drugA} drugB={drugB} />
         </div>
       </details>
     </li>
