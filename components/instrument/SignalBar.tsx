@@ -3,6 +3,7 @@ import { signalPosition, signalColor, signalBand } from "@/lib/signal-color";
 import { formatOmega, formatCount, formatReaction } from "@/lib/format";
 import { TierBadge } from "./TierBadge";
 import { StatDetail } from "./StatDetail";
+import { ReactionExplainer } from "./ReactionExplainer";
 import { isLowSample, LOW_SAMPLE_NABR } from "./pairLogic";
 
 type Props = {
@@ -42,11 +43,12 @@ export function SignalBar({ signal, index, drugA, drugB }: Props) {
         animationDelay: delay,
       }}
     >
-      <details className="signal-bar-details">
-        <summary
-          className="signal-bar-summary"
-          aria-label={`${formatReaction(signal.reaction)}: omega 0.025 ${formatOmega(signal.omega025)}, ${band}, from ${formatCount(signal.nABR)} co-reports${lowSample ? " (small sample)" : ""} — expand for the statistics behind the tier`}
-        >
+      {/*
+       * The reaction NAME is its own tappable lay-explainer, kept OUTSIDE the
+       * <summary> below (a <button> may not nest inside <summary>). It carries
+       * the plain-language "what's this?" view; the summary carries the technical
+       * "why this tier?" stats — two independent affordances, one per reaction.
+       */}
       <div
         style={{
           display: "flex",
@@ -54,25 +56,24 @@ export function SignalBar({ signal, index, drugA, drugB }: Props) {
           justifyContent: "space-between",
           gap: "1rem",
           flexWrap: "wrap",
+          paddingTop: "0.85rem",
         }}
       >
         <span
-          className="readout"
           style={{
             fontSize: "var(--text-small)",
             color: "var(--ink)",
             fontWeight: 700,
-            overflowWrap: "anywhere",
-            hyphens: "auto",
             minWidth: 0,
             flex: "1 1 12rem",
           }}
         >
-          {formatReaction(signal.reaction)}
+          <ReactionExplainer
+            reaction={signal.reaction}
+            labelStyle={{ fontSize: "var(--text-small)" }}
+          />
         </span>
-        <span
-          style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}
-        >
+        <span style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
           <TierBadge tier={signal.tier} size="sm" />
           <span
             className="readout"
@@ -89,6 +90,11 @@ export function SignalBar({ signal, index, drugA, drugB }: Props) {
         </span>
       </div>
 
+      <details className="signal-bar-details">
+        <summary
+          className="signal-bar-summary"
+          aria-label={`${formatReaction(signal.reaction)}: omega 0.025 ${formatOmega(signal.omega025)}, ${band}, from ${formatCount(signal.nABR)} co-reports${lowSample ? " (small sample)" : ""} — expand for the statistics behind the tier`}
+        >
       {/* The strength rail + fill. Rail is a sunken track; fill grows from left. */}
       <div
         role="img"

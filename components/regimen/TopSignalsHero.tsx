@@ -2,9 +2,10 @@
 
 import type { DrugMeta } from "@/lib/schema";
 import type { TopSignal } from "@/lib/top-signals";
-import { formatCount, formatOmega, formatReaction } from "@/lib/format";
+import { formatCount, formatOmega } from "@/lib/format";
 import { signalColor, signalBand, signalPosition } from "@/lib/signal-color";
 import { TierBadge } from "@/components/instrument/TierBadge";
+import { ReactionExplainer } from "@/components/instrument/ReactionExplainer";
 import { signalReactions, isLowSample } from "@/components/instrument/pairLogic";
 
 type Props = {
@@ -189,24 +190,15 @@ function TopSignalRow({
             <TierBadge tier={tier} size="sm" />
           </span>
 
-          <span className="watch-row-reaction">
-            {row.topReaction ? formatReaction(row.topReaction) : "Signal above threshold"}
-            {topNABR !== null && (
-              <span
-                className="readout"
-                style={{
-                  marginLeft: "0.5rem",
-                  fontVariantNumeric: "tabular-nums",
-                  color: topLowSample ? "var(--ink-faint)" : "var(--ink-soft)",
-                }}
-              >
-                n={formatCount(topNABR)}
-                {topLowSample && (
-                  <span style={{ color: "var(--ink-faint)" }}> · small</span>
-                )}
-              </span>
-            )}
-          </span>
+          {/*
+           * No reaction name to explain in the rare no-top-reaction case: keep
+           * the plain fallback inside the button. The reaction NAME (when present)
+           * is its own lay-explainer button rendered BELOW this row button — a
+           * <button> cannot nest inside another <button>.
+           */}
+          {!row.topReaction && (
+            <span className="watch-row-reaction">Signal above threshold</span>
+          )}
         </span>
 
         <span className="watch-row-metric">
@@ -252,6 +244,31 @@ function TopSignalRow({
           {"›"}
         </span>
       </button>
+
+      {row.topReaction && (
+        <div className="watch-row-reaction-line">
+          <ReactionExplainer
+            reaction={row.topReaction}
+            labelFont="body"
+            labelStyle={{ fontSize: "var(--text-caption)" }}
+          />
+          {topNABR !== null && (
+            <span
+              className="readout"
+              style={{
+                marginLeft: "0.5rem",
+                fontVariantNumeric: "tabular-nums",
+                color: topLowSample ? "var(--ink-faint)" : "var(--ink-soft)",
+              }}
+            >
+              n={formatCount(topNABR)}
+              {topLowSample && (
+                <span style={{ color: "var(--ink-faint)" }}> · small</span>
+              )}
+            </span>
+          )}
+        </div>
+      )}
     </li>
   );
 }

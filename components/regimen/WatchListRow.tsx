@@ -6,6 +6,7 @@ import { formatOmega, formatCount } from "@/lib/format";
 import { signalColor, signalBand } from "@/lib/signal-color";
 import { TierBadge } from "@/components/instrument/TierBadge";
 import { SignalReadout } from "@/components/instrument/SignalReadout";
+import { ReactionExplainer } from "@/components/instrument/ReactionExplainer";
 import { signalReactions, isLowSample } from "@/components/instrument/pairLogic";
 
 type Props = {
@@ -111,28 +112,19 @@ export function WatchListRow({ row, index, rank, open, onToggle }: Props) {
             <TierBadge tier={tier} size="sm" />
           </span>
 
-          <span className="watch-row-reaction">
-            {hasSignal && row.topReaction
-              ? sentence(row.topReaction)
-              : row.klass === "quiet"
+          {/*
+           * For quiet / unknown rows there is no reaction to explain, so the
+           * placeholder text stays inside the button as plain context. The
+           * SIGNALLED reaction name is rendered as its own lay-explainer button
+           * BELOW this button (buttons cannot nest) — see .watch-row-reaction-line.
+           */}
+          {!hasSignal && (
+            <span className="watch-row-reaction">
+              {row.klass === "quiet"
                 ? "No reaction above threshold"
                 : "Not in this demo bundle"}
-            {topNABR !== null && (
-              <span
-                className="readout"
-                style={{
-                  marginLeft: "0.5rem",
-                  fontVariantNumeric: "tabular-nums",
-                  color: topLowSample ? "var(--ink-faint)" : "var(--ink-soft)",
-                }}
-              >
-                n={formatCount(topNABR)}
-                {topLowSample && (
-                  <span style={{ color: "var(--ink-faint)" }}> · small</span>
-                )}
-              </span>
-            )}
-          </span>
+            </span>
+          )}
         </span>
 
         <span className="watch-row-metric">
@@ -181,6 +173,31 @@ export function WatchListRow({ row, index, rank, open, onToggle }: Props) {
         )}
       </button>
 
+      {hasSignal && row.topReaction && (
+        <div className="watch-row-reaction-line">
+          <ReactionExplainer
+            reaction={row.topReaction}
+            labelFont="body"
+            labelStyle={{ fontSize: "var(--text-caption)" }}
+          />
+          {topNABR !== null && (
+            <span
+              className="readout"
+              style={{
+                marginLeft: "0.5rem",
+                fontVariantNumeric: "tabular-nums",
+                color: topLowSample ? "var(--ink-faint)" : "var(--ink-soft)",
+              }}
+            >
+              n={formatCount(topNABR)}
+              {topLowSample && (
+                <span style={{ color: "var(--ink-faint)" }}> · small</span>
+              )}
+            </span>
+          )}
+        </div>
+      )}
+
       {canExpand && open && row.pair && (
         <div
           id={regionId}
@@ -193,16 +210,6 @@ export function WatchListRow({ row, index, rank, open, onToggle }: Props) {
       )}
     </li>
   );
-}
-
-/** Sentence-case a MedDRA PT for the compact reaction line (local, small). */
-function sentence(term: string): string {
-  const lower = term.toLowerCase();
-  const s = lower.charAt(0).toUpperCase() + lower.slice(1);
-  return s
-    .replace(/\binr\b/gi, "INR")
-    .replace(/\bgi\b/gi, "GI")
-    .replace(/\bcns\b/gi, "CNS");
 }
 
 /** Text for the tier, for the row's aria-label. */

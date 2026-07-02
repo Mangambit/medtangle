@@ -332,11 +332,13 @@ body {
   line-height: 1;
 }
 
-/* Expandable per-reaction "why this tier" row. Native <details>, no JS. */
+/* Expandable per-reaction "why this tier" row. Native <details>, no JS.
+ * Top padding is tight because the reaction-name line now sits ABOVE the
+ * summary (it is its own lay-explainer button, lifted out of the summary). */
 .signal-bar-summary {
   list-style: none;
   cursor: pointer;
-  padding: 0.85rem 0;
+  padding: 0.15rem 0 0.85rem;
   display: block;
 }
 .signal-bar-summary::-webkit-details-marker {
@@ -438,6 +440,26 @@ body {
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
+/*
+ * The reaction line lives just BELOW the row button (not inside it — the row is
+ * itself a <button>, and the reaction name is now its own lay-explainer button;
+ * buttons cannot nest). It is indented to align under the drug-pair body column,
+ * matching the rank numeral's width + the row's column gap.
+ */
+.watch-row-reaction-line {
+  padding: 0 0 0.9rem calc(1.4rem + 0.9rem);
+  margin-top: -0.4rem;
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--ink-soft);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 560px) {
+  .watch-row-reaction-line {
+    padding-left: calc(1.4rem + clamp(0.9rem, 0.5rem + 1.5vw, 1.6rem));
+  }
+}
 .watch-row-metric {
   grid-area: metric;
   display: flex;
@@ -471,6 +493,118 @@ body {
 .watch-row-summary:not(:disabled):hover .watch-row-cue,
 .watch-row-summary:not(:disabled):hover .watch-row-reaction {
   color: var(--ink-soft);
+}
+
+/*
+ * ReactionExplainer — the plain-language "what's this?" affordance on a reaction
+ * NAME. Sits alongside (never replaces) the technical "why this tier?" expander.
+ *
+ * The trigger is a real <button> styled to read as the reaction label itself,
+ * marked as tappable-for-more by a soft dotted underline (same visual grammar as
+ * .verify-link) plus a small superscript "?" glyph — so the affordance is legible
+ * without relying on hue. Colour is never the only cue. The panel is a compact,
+ * fixed-positioned footnote card (portalled to <body>, so opening one never
+ * shoves the row layout), warm + legible in the BODY face for humans — not mono.
+ */
+.reaction-explainer-trigger {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  /* Let the label wrap with the surrounding text rather than overflow. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  border-radius: 3px;
+}
+.reaction-explainer-label {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--dur-fast) var(--ease-settle);
+}
+.reaction-explainer-trigger:hover .reaction-explainer-label,
+.reaction-explainer-trigger:focus-visible .reaction-explainer-label,
+.reaction-explainer-trigger[aria-expanded="true"] .reaction-explainer-label {
+  text-decoration-color: var(--flag);
+}
+/* Small superscript info glyph — the "there's a plain-language note here" mark. */
+.reaction-explainer-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: super;
+  margin-left: 0.18em;
+  width: 0.95em;
+  height: 0.95em;
+  font-size: 0.62em;
+  font-weight: 700;
+  font-family: var(--font-body);
+  line-height: 1;
+  color: var(--flag-ink);
+  background: var(--flag-soft);
+  border: 1px solid var(--flag);
+  border-radius: 999px;
+  transition:
+    color var(--dur-fast) var(--ease-settle),
+    background var(--dur-fast) var(--ease-settle);
+}
+.reaction-explainer-trigger:hover .reaction-explainer-glyph,
+.reaction-explainer-trigger:focus-visible .reaction-explainer-glyph,
+.reaction-explainer-trigger[aria-expanded="true"] .reaction-explainer-glyph {
+  color: var(--ground-raised);
+  background: var(--flag);
+}
+
+/*
+ * The footnote card. Fixed to the viewport (coordinates set inline from the
+ * trigger's rect), constrained so it never overflows at 375px, and reveals with
+ * a small transform/opacity settle that the global reduced-motion rule zeroes.
+ */
+.reaction-explainer-panel {
+  position: fixed;
+  z-index: 60;
+  max-width: calc(100vw - 24px);
+  padding: 0.85rem 0.95rem;
+  background: var(--ground-raised);
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--flag);
+  border-radius: 8px;
+  box-shadow: 0 14px 36px -14px oklch(30% 0.03 258 / 0.4);
+  display: grid;
+  gap: 0.4rem;
+  animation: settle-in var(--dur-fast) var(--ease-settle) both;
+}
+.reaction-explainer-panel:focus {
+  outline: none;
+}
+.reaction-explainer-plain {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.reaction-explainer-meaning {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.reaction-explainer-note {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--ink-faint);
 }
 
 /* Regimen atlas + input surface: diagram and controls stack on mobile,
